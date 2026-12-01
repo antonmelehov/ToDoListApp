@@ -15,7 +15,24 @@ _ = builder.Services.AddDbContext<UsersDbContext>(options =>
     options.UseSqlServer(usersConnectionString));
 
 _ = builder.Services.AddIdentityCore<IdentityUser>()
-    .AddEntityFrameworkStores<UsersDbContext>();
+    .AddEntityFrameworkStores<UsersDbContext>()
+    .AddSignInManager();
+
+_ = builder.Services
+    .AddAuthentication(IdentityConstants.ApplicationScheme)
+    .AddIdentityCookies();
+
+_ = builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "TodoListApp.WebApp.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+
+    options.LoginPath = "/Account/Login";
+    options.ExpireTimeSpan = TimeSpan.FromHours(1);
+    options.SlidingExpiration = true;
+});
 
 var app = builder.Build();
 
@@ -50,6 +67,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
