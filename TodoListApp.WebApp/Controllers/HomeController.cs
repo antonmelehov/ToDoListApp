@@ -18,6 +18,7 @@ public class HomeController : Controller
     /// Displays the home page.
     /// </summary>
     /// <returns>The home page view.</returns>
+    [HttpGet]
     public IActionResult Index()
     {
         return this.View();
@@ -27,6 +28,7 @@ public class HomeController : Controller
     /// Displays the privacy page.
     /// </summary>
     /// <returns>The privacy page view.</returns>
+    [HttpGet]
     public IActionResult Privacy()
     {
         return this.View();
@@ -36,6 +38,10 @@ public class HomeController : Controller
     /// Displays an error page containing the current request identifier.
     /// </summary>
     /// <returns>The error page view.</returns>
+    [SuppressMessage(
+        "Security",
+        "CA5395:Miss HttpVerb attribute for action methods",
+        Justification = "Exception handling re-executes requests using their original HTTP method.")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
