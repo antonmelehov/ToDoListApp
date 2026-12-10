@@ -9,6 +9,7 @@ using TodoListApp.Contracts.Common;
 using TodoListApp.Contracts.TodoLists;
 using TodoListApp.WebApi.Authentication;
 using TodoListApp.WebApi.Data;
+using TodoListApp.WebApi.Data.Repositories;
 using TodoListApp.WebApi.Validation.Common;
 using TodoListApp.WebApi.Validation.TodoLists;
 
@@ -25,6 +26,8 @@ var connectionString = builder.Configuration.GetConnectionString("TodoListDb")
                            "Connection string 'TodoListDb' is missing.");
 
 _ = builder.Services.AddDbContext<TodoListDbContext>(options => options.UseSqlServer(connectionString));
+_ = builder.Services.AddScoped<ITodoListRepository, TodoListRepository>();
+_ = builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 _ = builder.Services.AddOptions<JwtOptions>()
     .BindConfiguration("Jwt")
