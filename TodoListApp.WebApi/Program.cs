@@ -1,11 +1,16 @@
 using System.Security.Claims;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using TodoListApp.Contracts.Common;
+using TodoListApp.Contracts.TodoLists;
 using TodoListApp.WebApi.Authentication;
 using TodoListApp.WebApi.Data;
+using TodoListApp.WebApi.Validation.Common;
+using TodoListApp.WebApi.Validation.TodoLists;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -97,6 +102,18 @@ _ = builder.Services.AddOptions<JwtBearerOptions>(
         };
     })
     .ValidateOnStart();
+
+_ = builder.Services.AddScoped<
+    IValidator<CreateTodoListRequest>,
+    CreateTodoListRequestValidator>();
+
+_ = builder.Services.AddScoped<
+    IValidator<UpdateTodoListRequest>,
+    UpdateTodoListRequestValidator>();
+
+_ = builder.Services.AddScoped<
+    IValidator<PaginationRequest>,
+    PaginationRequestValidator>();
 
 var app = builder.Build();
 
