@@ -11,7 +11,7 @@ internal sealed class TodoListRepository
     {
     }
 
-    public async Task<IReadOnlyList<TodoListEntity>> GetPageForUserAsync(
+    public async Task<IReadOnlyList<TodoListEntity>> GetPageByOwnerAsync(
         string userId,
         int pageNumber,
         int pageSize,
@@ -20,7 +20,7 @@ internal sealed class TodoListRepository
         ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
 
-        var query = this.GetVisibleLists(userId);
+        var query = this.GetOwnedLists(userId);
         var offset = ((long)pageNumber - 1) * pageSize;
 
         if (offset > int.MaxValue)
@@ -36,22 +36,20 @@ internal sealed class TodoListRepository
             .ToListAsync(cancellationToken);
     }
 
-    public Task<int> CountForUserAsync(
+    public Task<int> CountByOwnerAsync(
         string userId,
         CancellationToken cancellationToken = default)
     {
-        return this.GetVisibleLists(userId)
+        return this.GetOwnedLists(userId)
             .CountAsync(cancellationToken);
     }
 
-    private IQueryable<TodoListEntity> GetVisibleLists(string userId)
+    private IQueryable<TodoListEntity> GetOwnedLists(string ownerUserId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerUserId);
 
         return this.Entities
             .AsNoTracking()
-            .Where(list =>
-                list.OwnerUserId == userId
-                || list.Members.Any(member => member.UserId == userId));
+            .Where(list => list.OwnerUserId == ownerUserId);
     }
 }
