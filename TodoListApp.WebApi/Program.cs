@@ -9,6 +9,7 @@ using TodoListApp.Contracts.TodoLists;
 using TodoListApp.WebApi.Authentication;
 using TodoListApp.WebApi.Data;
 using TodoListApp.WebApi.Data.Repositories;
+using TodoListApp.WebApi.Infrastructure.Errors;
 using TodoListApp.WebApi.Validation.Common;
 using TodoListApp.WebApi.Validation.TodoLists;
 
@@ -120,6 +121,17 @@ _ = builder.Services.AddScoped<
 _ = builder.Services.AddHttpContextAccessor();
 _ = builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
+_ = builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        context.ProblemDetails.Extensions["traceId"] =
+            context.HttpContext.TraceIdentifier;
+    };
+});
+
+_ = builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+
 var app = builder.Build();
 
 if (app.Configuration.GetValue<bool>("DemoSeed:Enabled"))
@@ -153,6 +165,8 @@ if (app.Environment.IsDevelopment())
             }))
         .RequireAuthorization();
 }
+
+_ = app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 
