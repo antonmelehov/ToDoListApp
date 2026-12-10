@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -118,6 +117,9 @@ _ = builder.Services.AddScoped<
     IValidator<PaginationRequest>,
     PaginationRequestValidator>();
 
+_ = builder.Services.AddHttpContextAccessor();
+_ = builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
 var app = builder.Build();
 
 if (app.Configuration.GetValue<bool>("DemoSeed:Enabled"))
@@ -145,9 +147,9 @@ if (app.Environment.IsDevelopment())
 
     _ = app.MapGet(
             "/api/auth-check",
-            (ClaimsPrincipal user) => Results.Ok(new
+            (ICurrentUser currentUser) => Results.Ok(new
             {
-                UserId = user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value,
+                UserId = currentUser.UserId,
             }))
         .RequireAuthorization();
 }
