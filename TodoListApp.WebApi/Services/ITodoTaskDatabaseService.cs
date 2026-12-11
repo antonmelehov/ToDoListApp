@@ -31,14 +31,14 @@ public interface ITodoTaskDatabaseService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a task from a list owned by the current user.
+    /// Gets a task when the current user owns its list or is its assignee.
     /// </summary>
     /// <param name="todoListId">The containing list identifier.</param>
     /// <param name="id">The task identifier.</param>
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>
-    /// The task, or null when the list is unavailable to the current user
-    /// or the task does not belong to that list.
+    /// The task, or null when it does not belong to the specified list
+    /// or the current user has no access.
     /// </returns>
     Task<TodoTaskResponse?> GetMyListTaskByIdAsync(
         Guid todoListId,

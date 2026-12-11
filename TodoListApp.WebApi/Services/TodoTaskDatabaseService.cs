@@ -79,12 +79,19 @@ internal sealed partial class TodoTaskDatabaseService
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        var entity = await this.GetOwnedTaskEntityAsync(
-            todoListId,
+        var entity = await this.taskRepository.GetByIdAsync(
             id,
             cancellationToken);
 
-        return entity is null ? null : MapToResponse(entity);
+        if (entity is null || entity.TodoListId != todoListId)
+        {
+            return null;
+        }
+
+        var canRead = entity.AssigneeUserId == this.currentUser.UserId
+                      || await this.IsListOwnedAsync(todoListId, cancellationToken);
+
+        return canRead ? MapToResponse(entity) : null;
     }
 
     public async Task<TodoTaskResponse?> CreateAsync(

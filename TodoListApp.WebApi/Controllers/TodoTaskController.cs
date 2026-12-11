@@ -75,7 +75,7 @@ public sealed class TodoTaskController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a task from a list owned by the authenticated user.
+    /// Gets task details accessible to the list owner or task assignee.
     /// </summary>
     /// <param name="todoListId">The containing list identifier.</param>
     /// <param name="id">The task identifier.</param>
