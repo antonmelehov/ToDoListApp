@@ -42,4 +42,25 @@ internal sealed class TodoListWebApiService : ITodoListWebApiService
                ?? throw new InvalidOperationException(
                    "The API returned a null to-do list response.");
     }
+
+    public async Task<TodoListResponse> CreateAsync(
+        CreateTodoListRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var requestUri = new Uri("api/todolists", UriKind.Relative);
+
+        using var response = await this.httpClient.PostAsJsonAsync(
+            requestUri,
+            request,
+            cancellationToken);
+
+        _ = response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<TodoListResponse>(
+                   cancellationToken: cancellationToken)
+               ?? throw new InvalidOperationException(
+                   "The API returned a null response after creating a to-do list.");
+    }
 }

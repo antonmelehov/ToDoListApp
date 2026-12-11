@@ -24,4 +24,14 @@ public interface ITodoListWebApiService
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates a to-do list owned by the authenticated user.
+    /// </summary>
+    /// <param name="request">The list properties.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The created list.</returns>
+    Task<TodoListResponse> CreateAsync(
+        CreateTodoListRequest request,
+        CancellationToken cancellationToken = default);
 }
