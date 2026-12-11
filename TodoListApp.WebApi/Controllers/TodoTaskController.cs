@@ -1,0 +1,74 @@
+﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TodoListApp.Contracts.Common;
+using TodoListApp.Contracts.TodoTasks;
+using TodoListApp.WebApi.Infrastructure.Validation;
+using TodoListApp.WebApi.Services;
+
+namespace TodoListApp.WebApi.Controllers;
+
+/// <summary>
+/// Provides operations for tasks belonging to a to-do list.
+/// </summary>
+[ApiController]
+[Authorize]
+[Route("api/todolists/{todoListId:guid}/tasks")]
+[SuppressMessage(
+    "Maintainability",
+    "CA1515:Consider making public types internal",
+    Justification = "MVC discovers public controller classes.")]
+public sealed class TodoTaskController : ControllerBase
+{
+    private readonly ITodoTaskDatabaseService service;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TodoTaskController"/> class.
+    /// </summary>
+    /// <param name="service">The task application service.</param>
+    public TodoTaskController(ITodoTaskDatabaseService service)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+
+        this.service = service;
+    }
+
+    /// <summary>
+    /// Gets a page of tasks from a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="pagination">The pagination parameters.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The requested page or an error response.</returns>
+    [HttpGet]
+    [ServiceFilter(typeof(RequestValidationFilter<PaginationRequest>))]
+    [ProducesResponseType<PagedResponse<TodoTaskResponse>>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<PagedResponse<TodoTaskResponse>>> GetMyListTasksAsync(
+        [FromRoute] Guid todoListId,
+        [FromQuery] PaginationRequest pagination,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pagination);
+
+        var response = await this.service.GetMyListTasksAsync(
+            todoListId,
+            pagination.PageNumber,
+            pagination.PageSize,
+            cancellationToken);
+
+        if (response is null)
+        {
+            return this.NotFound();
+        }
+
+        return this.Ok(response);
+    }
+}
