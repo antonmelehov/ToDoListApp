@@ -149,4 +149,36 @@ public sealed class TodoTaskController : ControllerBase
             },
             created);
     }
+
+    /// <summary>
+    /// Deletes a task from a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>No content after deletion, or an error response.</returns>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DeleteAsync(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var deleted = await this.service.DeleteAsync(
+            todoListId,
+            id,
+            cancellationToken);
+
+        if (!deleted)
+        {
+            return this.NotFound();
+        }
+
+        return this.NoContent();
+    }
 }
