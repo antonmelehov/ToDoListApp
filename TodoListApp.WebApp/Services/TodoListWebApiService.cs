@@ -1,0 +1,45 @@
+﻿using System.Globalization;
+using TodoListApp.Contracts.Common;
+using TodoListApp.Contracts.TodoLists;
+
+namespace TodoListApp.WebApp.Services;
+
+internal sealed class TodoListWebApiService : ITodoListWebApiService
+{
+    private readonly HttpClient httpClient;
+
+    public TodoListWebApiService(HttpClient httpClient)
+    {
+        ArgumentNullException.ThrowIfNull(httpClient);
+
+        this.httpClient = httpClient;
+    }
+
+    public async Task<PagedResponse<TodoListResponse>> GetMyListsAsync(
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+
+        var requestUri = new Uri(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"api/todolists?pageNumber={pageNumber}&pageSize={pageSize}"),
+            UriKind.Relative);
+
+        using var response = await this.httpClient.GetAsync(
+            requestUri,
+            cancellationToken);
+
+        _ = response.EnsureSuccessStatusCode();
+
+        return await response.Content
+                   .ReadFromJsonAsync<PagedResponse<TodoListResponse>>(
+                       cancellationToken: cancellationToken)
+               ?? throw new InvalidOperationException(
+                   "The API returned a null to-do list response.");
+    }
+}

@@ -1,8 +1,10 @@
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TodoListApp.WebApp.Authentication;
 using TodoListApp.WebApp.Data;
+using TodoListApp.WebApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +66,33 @@ _ = builder.Services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator
 
 _ = builder.Services.AddHttpContextAccessor();
 _ = builder.Services.AddTransient<ApiAccessTokenHandler>();
+
+var apiBaseAddressValue =
+    builder.Configuration["TodoListApi:BaseAddress"];
+
+if (!Uri.TryCreate(
+        apiBaseAddressValue,
+        UriKind.Absolute,
+        out var apiBaseAddress)
+    || apiBaseAddress.Scheme != Uri.UriSchemeHttps)
+{
+    throw new InvalidOperationException(
+        "TodoListApi:BaseAddress must be an absolute HTTPS URL.");
+}
+
+_ = builder.Services
+    .AddHttpClient<ITodoListWebApiService, TodoListWebApiService>(client =>
+    {
+        client.BaseAddress = apiBaseAddress;
+        client.DefaultRequestHeaders.Accept.Add(
+            new MediaTypeWithQualityHeaderValue("application/json"));
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        UseCookies = false,
+        AllowAutoRedirect = false,
+    })
+    .AddHttpMessageHandler<ApiAccessTokenHandler>();
 
 var app = builder.Build();
 
