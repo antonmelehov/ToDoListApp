@@ -157,6 +157,54 @@ internal sealed partial class TodoTaskDatabaseService
         return true;
     }
 
+    public async Task<TodoTaskResponse?> UpdateAsync(
+        Guid todoListId,
+        Guid id,
+        UpdateTodoTaskRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var entity = await this.GetOwnedTaskEntityAsync(
+            todoListId,
+            id,
+            cancellationToken);
+
+        if (entity is null)
+        {
+            return null;
+        }
+
+        var title = request.Title.Trim();
+        var description = string.IsNullOrWhiteSpace(request.Description)
+            ? null
+            : request.Description.Trim();
+
+        if (entity.Title == title
+            && entity.Description == description
+            && entity.DueDate == request.DueDate
+            && entity.Status == request.Status)
+        {
+            return MapToResponse(entity);
+        }
+
+        entity.Title = title;
+        entity.Description = description;
+        entity.DueDate = request.DueDate;
+        entity.Status = request.Status;
+        entity.UpdatedAtUtc = this.timeProvider.GetUtcNow().UtcDateTime;
+
+        _ = await this.unitOfWork.SaveChangesAsync(cancellationToken);
+
+        LogTaskUpdated(
+            this.logger,
+            id,
+            todoListId,
+            this.currentUser.UserId);
+
+        return MapToResponse(entity);
+    }
+
     private static TodoTaskResponse MapToResponse(TodoTaskEntity entity)
     {
         return new TodoTaskResponse
@@ -193,6 +241,16 @@ internal sealed partial class TodoTaskDatabaseService
         Level = LogLevel.Information,
         Message = "Deleted task {TaskId} from list {ListId} by user {UserId}.")]
     private static partial void LogTaskDeleted(
+        ILogger logger,
+        Guid taskId,
+        Guid listId,
+        string userId);
+
+    [LoggerMessage(
+        EventId = 1202,
+        Level = LogLevel.Information,
+        Message = "Updated task {TaskId} in list {ListId} by user {UserId}.")]
+    private static partial void LogTaskUpdated(
         ILogger logger,
         Guid taskId,
         Guid listId,
