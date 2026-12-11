@@ -408,7 +408,7 @@ public sealed partial class TodoListController : Controller
     }
 
     /// <summary>
-    /// Displays a task from a list owned by the authenticated user.
+    /// Displays task details accessible to the list owner or task assignee.
     /// </summary>
     /// <param name="todoListId">The containing list identifier.</param>
     /// <param name="id">The task identifier.</param>
@@ -433,7 +433,17 @@ public sealed partial class TodoListController : Controller
                     return this.NotFound();
                 }
 
-                return this.View(task);
+                var ownedList = await this.service.GetMyListByIdAsync(
+                    todoListId,
+                    cancellationToken);
+
+                var model = new TodoTaskDetailsViewModel
+                {
+                    Task = task,
+                    CanManageTask = ownedList is not null,
+                };
+
+                return this.View(model);
             },
             cancellationToken);
     }
@@ -761,10 +771,58 @@ public sealed partial class TodoListController : Controller
             cancellationToken);
     }
 
+    /// <summary>
+    /// Displays tasks assigned to the authenticated user.
+    /// </summary>
+    /// <param name="filter">The filtering and sorting options.</param>
+    /// <param name="pageNumber">The requested page number.</param>
+    /// <param name="pageSize">The maximum number of tasks on the page.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The assigned-task page or an error response.</returns>
+    [HttpGet("Tasks/Assigned")]
+    public async Task<IActionResult> AssignedTasks(
+        [FromQuery] AssignedTasksFilterViewModel filter,
+        [FromQuery, Range(1, int.MaxValue)] int pageNumber = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+
+        if (!this.ModelState.IsValid)
+        {
+            return this.BadRequest(this.ModelState);
+        }
+
+        var query = new AssignedTasksQuery
+        {
+            Status = filter.Status,
+            SortBy = filter.SortBy,
+        };
+
+        return await this.ExecuteApiReadAsync(
+            async () =>
+            {
+                var tasks = await this.taskService.GetMyAssignedTasksAsync(
+                    query,
+                    pageNumber,
+                    pageSize,
+                    cancellationToken);
+
+                var model = new AssignedTasksViewModel
+                {
+                    Filter = filter,
+                    Tasks = tasks,
+                };
+
+                return this.View(model);
+            },
+            cancellationToken);
+    }
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
-        Message = "Could not load to-do lists from the API. TraceId: {TraceId}")]
+        Message = "Could not load data from the API. TraceId: {TraceId}")]
     private static partial void LogApiFailure(
         ILogger logger,
         Exception exception,

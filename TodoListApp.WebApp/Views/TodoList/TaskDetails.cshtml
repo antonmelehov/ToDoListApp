@@ -1,41 +1,42 @@
 ﻿@using System.Globalization
-@using TodoListApp.Contracts.TodoTasks
-@model TodoTaskResponse
+@using TodoListApp.WebApp.Models.TodoTasks
+@model TodoTaskDetailsViewModel
 
 @{
-    ViewData["Title"] = Model.Title;
+    var task = Model.Task;
+    ViewData["Title"] = task.Title;
 }
 
-<h1>@Model.Title</h1>
+<h1>@task.Title</h1>
 
 <dl class="row">
     <dt class="col-sm-3">Description</dt>
     <dd class="col-sm-9">
-        @(string.IsNullOrWhiteSpace(Model.Description)
+        @(string.IsNullOrWhiteSpace(task.Description)
             ? "No description"
-            : Model.Description)
+            : task.Description)
     </dd>
 
     <dt class="col-sm-3">Status</dt>
     <dd class="col-sm-9">
-        <partial name="_TodoTaskStatus" model="Model.Status" />
+        <partial name="_TodoTaskStatus" model="task.Status" />
     </dd>
 
     <dt class="col-sm-3">Due date</dt>
     <dd class="col-sm-9">
-        <partial name="_TodoTaskDueDate" model="Model" />
+        <partial name="_TodoTaskDueDate" model="task" />
     </dd>
 
     <dt class="col-sm-3">Created (UTC)</dt>
     <dd class="col-sm-9">
-        @Model.CreatedAtUtc.ToString(
+        @task.CreatedAtUtc.ToString(
             "yyyy-MM-dd HH:mm",
             CultureInfo.InvariantCulture)
     </dd>
 
     <dt class="col-sm-3">Last updated (UTC)</dt>
     <dd class="col-sm-9">
-        @(Model.UpdatedAtUtc is { } updatedAt
+        @(task.UpdatedAtUtc is { } updatedAt
             ? updatedAt.ToString(
                 "yyyy-MM-dd HH:mm",
                 CultureInfo.InvariantCulture)
@@ -44,36 +45,47 @@
 
     <dt class="col-sm-3">Creator user ID</dt>
     <dd class="col-sm-9 text-break">
-        @Model.CreatedByUserId
+        @task.CreatedByUserId
     </dd>
 
     <dt class="col-sm-3">Assignee user ID</dt>
     <dd class="col-sm-9 text-break">
-        @Model.AssigneeUserId
+        @task.AssigneeUserId
     </dd>
 </dl>
 
 <p>
-    <a asp-controller="TodoList"
-       asp-action="EditTask"
-       asp-route-todoListId="@Model.TodoListId"
-       asp-route-id="@Model.Id"
-       class="btn btn-outline-primary">
-        Edit task
-    </a>
+    @if (Model.CanManageTask)
+    {
+        <a asp-controller="TodoList"
+           asp-action="EditTask"
+           asp-route-todoListId="@task.TodoListId"
+           asp-route-id="@task.Id"
+           class="btn btn-outline-primary">
+            Edit task
+        </a>
 
-    <a asp-controller="TodoList"
-       asp-action="DeleteTask"
-       asp-route-todoListId="@Model.TodoListId"
-       asp-route-id="@Model.Id"
-       class="btn btn-outline-danger">
-        Delete task
-    </a>
+        <a asp-controller="TodoList"
+           asp-action="DeleteTask"
+           asp-route-todoListId="@task.TodoListId"
+           asp-route-id="@task.Id"
+           class="btn btn-outline-danger">
+            Delete task
+        </a>
 
-    <a asp-controller="TodoList"
-       asp-action="Tasks"
-       asp-route-id="@Model.TodoListId"
-       class="btn btn-outline-secondary">
-        Back to list tasks
-    </a>
+        <a asp-controller="TodoList"
+           asp-action="Tasks"
+           asp-route-id="@task.TodoListId"
+           class="btn btn-outline-secondary">
+            Back to list tasks
+        </a>
+    }
+    else
+    {
+        <a asp-controller="TodoList"
+           asp-action="AssignedTasks"
+           class="btn btn-outline-secondary">
+            Back to assigned tasks
+        </a>
+    }
 </p>
