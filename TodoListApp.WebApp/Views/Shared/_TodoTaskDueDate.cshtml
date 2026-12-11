@@ -1,0 +1,25 @@
+﻿@using System.Globalization
+@using TodoListApp.Contracts.TodoTasks
+@model TodoTaskResponse
+@inject TimeProvider Clock
+
+@{
+    var today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+
+    var isOverdue = Model.DueDate < today
+                    && Model.Status != TodoTaskStatus.Completed;
+}
+
+<span>
+    @Model.DueDate.ToString(
+        "yyyy-MM-dd",
+        CultureInfo.InvariantCulture)
+</span>
+
+@if (isOverdue)
+{
+    <span class="badge text-bg-danger ms-1"
+          title="The due date has passed, using the UTC calendar date.">
+        Overdue
+    </span>
+}

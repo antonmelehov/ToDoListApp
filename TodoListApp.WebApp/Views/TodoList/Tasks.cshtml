@@ -86,9 +86,7 @@ else
                             : task.Description)
                     </td>
                     <td>
-                        @task.DueDate.ToString(
-                            "yyyy-MM-dd",
-                            CultureInfo.InvariantCulture)
+                        <partial name="_TodoTaskDueDate" model="task" />
                     </td>
                     <td>
                         <partial name="_TodoTaskStatus" model="task.Status" />
