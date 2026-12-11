@@ -106,4 +106,47 @@ public sealed class TodoTaskController : ControllerBase
 
         return this.Ok(task);
     }
+
+    /// <summary>
+    /// Creates a task in a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="request">The task properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The created task or an error response.</returns>
+    [HttpPost]
+    [ServiceFilter(typeof(RequestValidationFilter<CreateTodoTaskRequest>))]
+    [ProducesResponseType<TodoTaskResponse>(
+        StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<TodoTaskResponse>> CreateAsync(
+        [FromRoute] Guid todoListId,
+        [FromBody] CreateTodoTaskRequest request,
+        CancellationToken cancellationToken)
+    {
+        var created = await this.service.CreateAsync(
+            todoListId,
+            request,
+            cancellationToken);
+
+        if (created is null)
+        {
+            return this.NotFound();
+        }
+
+        return this.CreatedAtRoute(
+            GetByIdRouteName,
+            new
+            {
+                todoListId = created.TodoListId,
+                id = created.Id,
+            },
+            created);
+    }
 }

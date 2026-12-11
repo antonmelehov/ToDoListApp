@@ -44,4 +44,18 @@ public interface ITodoTaskDatabaseService
         Guid todoListId,
         Guid id,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates a task in a list owned by the current user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="request">The task properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>
+    /// The created task, or null when the list is unavailable to the current user.
+    /// </returns>
+    Task<TodoTaskResponse?> CreateAsync(
+        Guid todoListId,
+        CreateTodoTaskRequest request,
+        CancellationToken cancellationToken = default);
 }
