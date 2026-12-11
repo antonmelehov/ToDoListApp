@@ -498,7 +498,7 @@ public sealed partial class TodoListController : Controller
 
         model.TodoListId = id;
 
-        if (!this.ModelState.IsValid)
+        if (!this.ModelState.IsValid || model.DueDate == null)
         {
             return this.View(nameof(this.CreateTask), model);
         }
