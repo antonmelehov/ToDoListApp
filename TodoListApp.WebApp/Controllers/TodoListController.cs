@@ -1,8 +1,11 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TodoListApp.Contracts.TodoLists;
 using TodoListApp.WebApp.Models;
+using TodoListApp.WebApp.Models.TodoLists;
 using TodoListApp.WebApp.Services;
 
 namespace TodoListApp.WebApp.Controllers;
@@ -89,11 +92,94 @@ public sealed partial class TodoListController : Controller
         }
     }
 
+    /// <summary>
+    /// Displays the form for creating a to-do list.
+    /// </summary>
+    /// <returns>The creation form.</returns>
+    [HttpGet]
+    public IActionResult Create()
+    {
+        return this.View(new CreateTodoListViewModel());
+    }
+
+    /// <summary>
+    /// Creates a to-do list from the submitted form.
+    /// </summary>
+    /// <param name="model">The submitted list properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>A redirect after success or the form with errors.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [ActionName("Create")]
+    public async Task<IActionResult> CreateAsync(
+        CreateTodoListViewModel model,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (!this.ModelState.IsValid)
+        {
+            return this.View("Create", model);
+        }
+
+        var request = new CreateTodoListRequest
+        {
+            Title = model.Title,
+            Description = model.Description,
+        };
+
+        try
+        {
+            _ = await this.service.CreateAsync(request, cancellationToken);
+
+            return this.RedirectToAction(nameof(this.Index));
+        }
+        catch (HttpRequestException exception)
+        {
+            if (exception.StatusCode == HttpStatusCode.BadRequest)
+            {
+                return this.CreateFailureView(
+                    model,
+                    exception,
+                    StatusCodes.Status400BadRequest,
+                    "The list could not be created. Check its title and description.");
+            }
+
+            var statusCode = exception.StatusCode.HasValue
+                ? StatusCodes.Status502BadGateway
+                : StatusCodes.Status503ServiceUnavailable;
+
+            return this.CreateFailureView(
+                model,
+                exception,
+                statusCode,
+                "We couldn't confirm that your list was created. Check My lists before trying again.");
+        }
+        catch (OperationCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            return this.CreateFailureView(
+                model,
+                exception,
+                StatusCodes.Status504GatewayTimeout,
+                "The request timed out. Check My lists before trying again.");
+        }
+    }
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
         Message = "Could not load to-do lists from the API. TraceId: {TraceId}")]
     private static partial void LogApiFailure(
+        ILogger logger,
+        Exception exception,
+        string traceId);
+
+    [LoggerMessage(
+        EventId = 2001,
+        Level = LogLevel.Warning,
+        Message = "Could not complete the list creation request. TraceId: {TraceId}")]
+    private static partial void LogListCreationFailed(
         ILogger logger,
         Exception exception,
         string traceId);
@@ -106,5 +192,22 @@ public sealed partial class TodoListController : Controller
         {
             RequestId = this.HttpContext.TraceIdentifier,
         });
+    }
+
+    private ViewResult CreateFailureView(
+        CreateTodoListViewModel model,
+        Exception exception,
+        int statusCode,
+        string message)
+    {
+        LogListCreationFailed(
+            this.logger,
+            exception,
+            this.HttpContext.TraceIdentifier);
+
+        this.Response.StatusCode = statusCode;
+        this.ModelState.AddModelError(string.Empty, message);
+
+        return this.View("Create", model);
     }
 }
