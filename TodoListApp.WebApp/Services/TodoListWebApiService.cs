@@ -2,6 +2,7 @@
 using System.Net;
 using TodoListApp.Contracts.Common;
 using TodoListApp.Contracts.TodoLists;
+using TodoListApp.WebApp.Infrastructure.Http;
 
 namespace TodoListApp.WebApp.Services;
 
@@ -35,13 +36,10 @@ internal sealed class TodoListWebApiService : ITodoListWebApiService
             requestUri,
             cancellationToken);
 
-        _ = response.EnsureSuccessStatusCode();
-
-        return await response.Content
-                   .ReadFromJsonAsync<PagedResponse<TodoListResponse>>(
-                       cancellationToken: cancellationToken)
-               ?? throw new InvalidOperationException(
-                   "The API returned a null to-do list response.");
+        return await ApiResponseReader
+            .ReadRequiredJsonAsync<PagedResponse<TodoListResponse>>(
+                response,
+                cancellationToken);
     }
 
     public async Task<TodoListResponse?> GetMyListByIdAsync(
@@ -61,12 +59,9 @@ internal sealed class TodoListWebApiService : ITodoListWebApiService
             return null;
         }
 
-        _ = response.EnsureSuccessStatusCode();
-
-        return await response.Content.ReadFromJsonAsync<TodoListResponse>(
-                   cancellationToken: cancellationToken)
-               ?? throw new InvalidOperationException(
-                   "The API returned a null to-do list response.");
+        return await ApiResponseReader.ReadRequiredJsonAsync<TodoListResponse>(
+            response,
+            cancellationToken);
     }
 
     public async Task<TodoListResponse> CreateAsync(
@@ -84,10 +79,9 @@ internal sealed class TodoListWebApiService : ITodoListWebApiService
 
         _ = response.EnsureSuccessStatusCode();
 
-        return await response.Content.ReadFromJsonAsync<TodoListResponse>(
-                   cancellationToken: cancellationToken)
-               ?? throw new InvalidOperationException(
-                   "The API returned a null response after creating a to-do list.");
+        return await ApiResponseReader.ReadRequiredJsonAsync<TodoListResponse>(
+            response,
+            cancellationToken);
     }
 
     public async Task<TodoListResponse?> UpdateAsync(
@@ -111,12 +105,9 @@ internal sealed class TodoListWebApiService : ITodoListWebApiService
             return null;
         }
 
-        _ = response.EnsureSuccessStatusCode();
-
-        return await response.Content.ReadFromJsonAsync<TodoListResponse>(
-                   cancellationToken: cancellationToken)
-               ?? throw new InvalidOperationException(
-                   "The API returned a null response after updating a to-do list.");
+        return await ApiResponseReader.ReadRequiredJsonAsync<TodoListResponse>(
+            response,
+            cancellationToken);
     }
 
     public async Task<bool> DeleteAsync(
@@ -136,7 +127,9 @@ internal sealed class TodoListWebApiService : ITodoListWebApiService
             return false;
         }
 
-        _ = response.EnsureSuccessStatusCode();
+        await ApiResponseReader.EnsureSuccessAsync(
+            response,
+            cancellationToken);
 
         return true;
     }
