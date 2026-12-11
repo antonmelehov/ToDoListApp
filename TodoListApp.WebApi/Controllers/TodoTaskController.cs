@@ -20,6 +20,8 @@ namespace TodoListApp.WebApi.Controllers;
     Justification = "MVC discovers public controller classes.")]
 public sealed class TodoTaskController : ControllerBase
 {
+    private const string GetByIdRouteName = "GetTodoTaskById";
+
     private readonly ITodoTaskDatabaseService service;
 
     /// <summary>
@@ -70,5 +72,38 @@ public sealed class TodoTaskController : ControllerBase
         }
 
         return this.Ok(response);
+    }
+
+    /// <summary>
+    /// Gets a task from a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The requested task or an error response.</returns>
+    [HttpGet("{id:guid}", Name = GetByIdRouteName)]
+    [ProducesResponseType<TodoTaskResponse>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<TodoTaskResponse>> GetByIdAsync(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var task = await this.service.GetMyListTaskByIdAsync(
+            todoListId,
+            id,
+            cancellationToken);
+
+        if (task is null)
+        {
+            return this.NotFound();
+        }
+
+        return this.Ok(task);
     }
 }
