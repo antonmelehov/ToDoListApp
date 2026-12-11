@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using TodoListApp.Contracts.TodoTasks;
 using TodoListApp.WebApi.Data.Entities;
 
 namespace TodoListApp.WebApi.Data;

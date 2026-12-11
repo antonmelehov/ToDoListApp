@@ -1,4 +1,6 @@
-﻿namespace TodoListApp.WebApi.Data.Entities;
+﻿using TodoListApp.Contracts.TodoTasks;
+
+namespace TodoListApp.WebApi.Data.Entities;
 
 /// <summary>
 /// Represents a task belonging to a to-do list.

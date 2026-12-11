@@ -1,9 +1,9 @@
-﻿namespace TodoListApp.WebApi.Data.Entities;
+﻿namespace TodoListApp.Contracts.TodoTasks;
 
 /// <summary>
 /// Defines the possible states of a to-do task.
 /// </summary>
-internal enum TodoTaskStatus
+public enum TodoTaskStatus
 {
     /// <summary>
     /// The task has not been started.
