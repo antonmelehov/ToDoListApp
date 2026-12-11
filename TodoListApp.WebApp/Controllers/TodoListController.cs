@@ -315,6 +315,120 @@ public sealed partial class TodoListController : Controller
         }
     }
 
+    /// <summary>
+    /// Displays confirmation before deleting an owned list.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The confirmation page or an error response.</returns>
+    [HttpGet]
+    public async Task<IActionResult> Delete(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        if (!this.ModelState.IsValid)
+        {
+            return this.BadRequest(this.ModelState);
+        }
+
+        try
+        {
+            var list = await this.service.GetMyListByIdAsync(
+                id,
+                cancellationToken);
+
+            if (list is null)
+            {
+                return this.NotFound();
+            }
+
+            return this.View(list);
+        }
+        catch (HttpRequestException exception)
+        {
+            LogApiFailure(
+                this.logger,
+                exception,
+                this.HttpContext.TraceIdentifier);
+
+            var statusCode = exception.StatusCode.HasValue
+                ? StatusCodes.Status502BadGateway
+                : StatusCodes.Status503ServiceUnavailable;
+
+            return this.ShowApiError(statusCode);
+        }
+        catch (OperationCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            LogApiFailure(
+                this.logger,
+                exception,
+                this.HttpContext.TraceIdentifier);
+
+            return this.ShowApiError(
+                StatusCodes.Status504GatewayTimeout);
+        }
+    }
+
+    /// <summary>
+    /// Deletes a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier from the route.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>A redirect after deletion or an error response.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [ActionName("Delete")]
+    public async Task<IActionResult> DeleteAsync(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        if (!this.ModelState.IsValid)
+        {
+            return this.BadRequest(this.ModelState);
+        }
+
+        try
+        {
+            var deleted = await this.service.DeleteAsync(
+                id,
+                cancellationToken);
+
+            if (!deleted)
+            {
+                return this.NotFound();
+            }
+
+            return this.RedirectToAction(nameof(this.Index));
+        }
+        catch (HttpRequestException exception)
+        {
+            LogListDeletionFailed(
+                this.logger,
+                exception,
+                id,
+                this.HttpContext.TraceIdentifier);
+
+            var statusCode = exception.StatusCode.HasValue
+                ? StatusCodes.Status502BadGateway
+                : StatusCodes.Status503ServiceUnavailable;
+
+            return this.ShowApiError(statusCode);
+        }
+        catch (OperationCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            LogListDeletionFailed(
+                this.logger,
+                exception,
+                id,
+                this.HttpContext.TraceIdentifier);
+
+            return this.ShowApiError(
+                StatusCodes.Status504GatewayTimeout);
+        }
+    }
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
@@ -332,6 +446,16 @@ public sealed partial class TodoListController : Controller
         ILogger logger,
         Exception exception,
         string viewName,
+        string traceId);
+
+    [LoggerMessage(
+        EventId = 2002,
+        Level = LogLevel.Warning,
+        Message = "Could not complete deletion of list {ListId}. TraceId: {TraceId}")]
+    private static partial void LogListDeletionFailed(
+        ILogger logger,
+        Exception exception,
+        Guid listId,
         string traceId);
 
     private ViewResult ShowApiError(int statusCode)
