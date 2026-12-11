@@ -4,6 +4,7 @@ using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TodoListApp.Contracts.TodoLists;
+using TodoListApp.Contracts.TodoTasks;
 using TodoListApp.WebApp.Infrastructure.Http;
 using TodoListApp.WebApp.Models;
 using TodoListApp.WebApp.Models.TodoLists;
@@ -437,6 +438,123 @@ public sealed partial class TodoListController : Controller
             cancellationToken);
     }
 
+    /// <summary>
+    /// Displays the form for creating a task in an owned list.
+    /// </summary>
+    /// <param name="id">The containing list identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The creation form or an error response.</returns>
+    [HttpGet]
+    public async Task<IActionResult> CreateTask(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        if (!this.ModelState.IsValid)
+        {
+            return this.BadRequest(this.ModelState);
+        }
+
+        return await this.ExecuteApiReadAsync(
+            async () =>
+            {
+                var list = await this.service.GetMyListByIdAsync(
+                    id,
+                    cancellationToken);
+
+                if (list is null)
+                {
+                    return this.NotFound();
+                }
+
+                return this.View(new CreateTodoTaskViewModel
+                {
+                    TodoListId = list.Id,
+                });
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates a task from the submitted form.
+    /// </summary>
+    /// <param name="id">The containing list identifier from the route.</param>
+    /// <param name="model">The submitted task properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>A redirect after success, the form, or an error response.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [ActionName("CreateTask")]
+    public async Task<IActionResult> CreateTaskAsync(
+        [FromRoute] Guid id,
+        [FromForm] CreateTodoTaskViewModel model,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (id == Guid.Empty)
+        {
+            return this.NotFound();
+        }
+
+        model.TodoListId = id;
+
+        if (!this.ModelState.IsValid)
+        {
+            return this.View(nameof(this.CreateTask), model);
+        }
+
+        var request = new CreateTodoTaskRequest
+        {
+            Title = model.Title,
+            Description = model.Description,
+            DueDate = model.DueDate.Value,
+        };
+
+        return await ExecuteApiFormAsync(
+            async () =>
+            {
+                var created = await this.taskService.CreateAsync(
+                    id,
+                    request,
+                    cancellationToken);
+
+                if (created is null)
+                {
+                    return this.NotFound();
+                }
+
+                return this.RedirectToAction(
+                    nameof(this.TaskDetails),
+                    new
+                    {
+                        todoListId = created.TodoListId,
+                        id = created.Id,
+                    });
+            },
+            (exception, statusCode) =>
+            {
+                var message = statusCode switch
+                {
+                    StatusCodes.Status400BadRequest =>
+                        "The task could not be created. Check its title, description, and due date.",
+
+                    StatusCodes.Status504GatewayTimeout =>
+                        "The request timed out. Check the list's tasks before trying again.",
+
+                    _ =>
+                        "We couldn't confirm that your task was created. Check the list's tasks before trying again.",
+                };
+
+                return this.FormFailureView(
+                    nameof(this.CreateTask),
+                    model,
+                    exception,
+                    statusCode,
+                    message);
+            },
+            cancellationToken);
+    }
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
@@ -554,6 +672,9 @@ public sealed partial class TodoListController : Controller
 
                 nameof(CreateTodoListViewModel.Description)
                     => nameof(CreateTodoListViewModel.Description),
+
+                nameof(CreateTodoTaskViewModel.DueDate)
+                    => nameof(CreateTodoTaskViewModel.DueDate),
 
                 _ => string.Empty,
             };
