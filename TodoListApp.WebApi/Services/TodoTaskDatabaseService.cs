@@ -205,6 +205,41 @@ internal sealed partial class TodoTaskDatabaseService
         return MapToResponse(entity);
     }
 
+    public async Task<PagedResponse<TodoTaskResponse>> GetMyAssignedTasksAsync(
+        AssignedTasksQuery query,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+
+        var userId = this.currentUser.UserId;
+
+        var totalCount = await this.taskRepository.CountByAssigneeAsync(
+            userId,
+            query.Status,
+            cancellationToken);
+
+        var entities = await this.taskRepository.GetPageByAssigneeAsync(
+            userId,
+            query.Status,
+            query.SortBy,
+            pageNumber,
+            pageSize,
+            cancellationToken);
+
+        return new PagedResponse<TodoTaskResponse>
+        {
+            Items = entities.Select(MapToResponse).ToArray(),
+            TotalCount = totalCount,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+        };
+    }
+
     private static TodoTaskResponse MapToResponse(TodoTaskEntity entity)
     {
         return new TodoTaskResponse

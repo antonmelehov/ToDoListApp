@@ -88,4 +88,18 @@ public interface ITodoTaskDatabaseService
         Guid id,
         UpdateTodoTaskRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a filtered and ordered page of tasks assigned to the current user.
+    /// </summary>
+    /// <param name="query">The filtering and sorting options.</param>
+    /// <param name="pageNumber">The requested page number.</param>
+    /// <param name="pageSize">The maximum number of tasks to return.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The requested page of assigned tasks.</returns>
+    Task<PagedResponse<TodoTaskResponse>> GetMyAssignedTasksAsync(
+        AssignedTasksQuery query,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 }
