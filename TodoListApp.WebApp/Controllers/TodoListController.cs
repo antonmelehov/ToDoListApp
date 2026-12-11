@@ -555,6 +555,88 @@ public sealed partial class TodoListController : Controller
             cancellationToken);
     }
 
+    /// <summary>
+    /// Displays confirmation before deleting a task from an owned list.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The confirmation page or an error response.</returns>
+    [HttpGet("TodoList/{todoListId:guid}/Tasks/{id:guid}/Delete")]
+    public async Task<IActionResult> DeleteTask(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        return await this.ExecuteApiReadAsync(
+            async () =>
+            {
+                var task = await this.taskService.GetMyListTaskByIdAsync(
+                    todoListId,
+                    id,
+                    cancellationToken);
+
+                if (task is null)
+                {
+                    return this.NotFound();
+                }
+
+                return this.View(task);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes a task after confirmation.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>A redirect after deletion or an error response.</returns>
+    [HttpPost("TodoList/{todoListId:guid}/Tasks/{id:guid}/Delete")]
+    [ValidateAntiForgeryToken]
+    [ActionName("DeleteTask")]
+    public async Task<IActionResult> DeleteTaskAsync(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteApiFormAsync(
+            async () =>
+            {
+                var deleted = await this.taskService.DeleteAsync(
+                    todoListId,
+                    id,
+                    cancellationToken);
+
+                if (!deleted)
+                {
+                    return this.NotFound();
+                }
+
+                return this.RedirectToAction(
+                    nameof(this.Tasks),
+                    new { id = todoListId });
+            },
+            (exception, statusCode) =>
+            {
+                LogTaskDeletionFailed(
+                    this.logger,
+                    exception,
+                    id,
+                    todoListId,
+                    this.HttpContext.TraceIdentifier);
+
+                var responseStatusCode =
+                    statusCode == StatusCodes.Status400BadRequest
+                        ? StatusCodes.Status502BadGateway
+                        : statusCode;
+
+                return this.ShowApiError(responseStatusCode);
+            },
+            cancellationToken);
+    }
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
@@ -581,6 +663,17 @@ public sealed partial class TodoListController : Controller
     private static partial void LogListDeletionFailed(
         ILogger logger,
         Exception exception,
+        Guid listId,
+        string traceId);
+
+    [LoggerMessage(
+        EventId = 2003,
+        Level = LogLevel.Warning,
+        Message = "Could not complete deletion of task {TaskId} from list {ListId}. TraceId: {TraceId}")]
+    private static partial void LogTaskDeletionFailed(
+        ILogger logger,
+        Exception exception,
+        Guid taskId,
         Guid listId,
         string traceId);
 
