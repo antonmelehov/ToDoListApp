@@ -29,4 +29,19 @@ public interface ITodoTaskDatabaseService
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a task from a list owned by the current user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>
+    /// The task, or null when the list is unavailable to the current user
+    /// or the task does not belong to that list.
+    /// </returns>
+    Task<TodoTaskResponse?> GetMyListTaskByIdAsync(
+        Guid todoListId,
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

@@ -36,11 +36,7 @@ internal sealed class TodoTaskDatabaseService : ITodoTaskDatabaseService
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
 
-        var list = await this.listRepository.GetByIdAsync(
-            todoListId,
-            cancellationToken);
-
-        if (list is null || list.OwnerUserId != this.currentUser.UserId)
+        if (!await this.IsListOwnedAsync(todoListId, cancellationToken))
         {
             return null;
         }
@@ -64,6 +60,28 @@ internal sealed class TodoTaskDatabaseService : ITodoTaskDatabaseService
         };
     }
 
+    public async Task<TodoTaskResponse?> GetMyListTaskByIdAsync(
+        Guid todoListId,
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await this.IsListOwnedAsync(todoListId, cancellationToken))
+        {
+            return null;
+        }
+
+        var entity = await this.taskRepository.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        if (entity is null || entity.TodoListId != todoListId)
+        {
+            return null;
+        }
+
+        return MapToResponse(entity);
+    }
+
     private static TodoTaskResponse MapToResponse(TodoTaskEntity entity)
     {
         return new TodoTaskResponse
@@ -83,5 +101,17 @@ internal sealed class TodoTaskDatabaseService : ITodoTaskDatabaseService
                 ? DateTime.SpecifyKind(updatedAt, DateTimeKind.Utc)
                 : null,
         };
+    }
+
+    private async Task<bool> IsListOwnedAsync(
+        Guid todoListId,
+        CancellationToken cancellationToken)
+    {
+        var list = await this.listRepository.GetByIdAsync(
+            todoListId,
+            cancellationToken);
+
+        return list is not null
+               && list.OwnerUserId == this.currentUser.UserId;
     }
 }
