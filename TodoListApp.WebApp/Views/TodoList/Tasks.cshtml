@@ -25,6 +25,13 @@
 
 <p>
     <a asp-controller="TodoList"
+       asp-action="CreateTask"
+       asp-route-id="@Model.TodoList.Id"
+       class="btn btn-primary">
+        Create a task
+    </a>
+
+    <a asp-controller="TodoList"
        asp-action="Index"
        class="btn btn-outline-secondary">
         Back to My lists
