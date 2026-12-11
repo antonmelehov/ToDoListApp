@@ -254,4 +254,40 @@ public sealed class TodoTaskController : ControllerBase
 
         return this.Ok(response);
     }
+
+    /// <summary>
+    /// Changes the status of a task assigned to the authenticated user.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="request">The replacement status.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The updated task or an error response.</returns>
+    [HttpPatch("~/api/tasks/assigned/{id:guid}/status")]
+    [ServiceFilter(typeof(RequestValidationFilter<ChangeTodoTaskStatusRequest>))]
+    [ProducesResponseType<TodoTaskResponse>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<TodoTaskResponse>> ChangeMyAssignedTaskStatusAsync(
+        [FromRoute] Guid id,
+        [FromBody] ChangeTodoTaskStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var updated = await this.service.ChangeMyAssignedTaskStatusAsync(
+            id,
+            request,
+            cancellationToken);
+
+        if (updated is null)
+        {
+            return this.NotFound();
+        }
+
+        return this.Ok(updated);
+    }
 }
