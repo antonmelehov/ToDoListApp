@@ -25,6 +25,7 @@ var connectionString = builder.Configuration.GetConnectionString("TodoListDb")
 
 _ = builder.Services.AddDbContext<TodoListDbContext>(options => options.UseSqlServer(connectionString));
 _ = builder.Services.AddScoped<ITodoListRepository, TodoListRepository>();
+_ = builder.Services.AddScoped<ITodoTaskRepository, TodoTaskRepository>();
 _ = builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 _ = builder.Services.AddApiAuthentication();
