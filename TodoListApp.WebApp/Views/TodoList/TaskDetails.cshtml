@@ -1,0 +1,65 @@
+﻿@using System.Globalization
+@using TodoListApp.Contracts.TodoTasks
+@model TodoTaskResponse
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<h1>@Model.Title</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Description</dt>
+    <dd class="col-sm-9">
+        @(string.IsNullOrWhiteSpace(Model.Description)
+            ? "No description"
+            : Model.Description)
+    </dd>
+
+    <dt class="col-sm-3">Status</dt>
+    <dd class="col-sm-9">
+        <partial name="_TodoTaskStatus" model="Model.Status" />
+    </dd>
+
+    <dt class="col-sm-3">Due date</dt>
+    <dd class="col-sm-9">
+        @Model.DueDate.ToString(
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture)
+    </dd>
+
+    <dt class="col-sm-3">Created (UTC)</dt>
+    <dd class="col-sm-9">
+        @Model.CreatedAtUtc.ToString(
+            "yyyy-MM-dd HH:mm",
+            CultureInfo.InvariantCulture)
+    </dd>
+
+    <dt class="col-sm-3">Last updated (UTC)</dt>
+    <dd class="col-sm-9">
+        @(Model.UpdatedAtUtc is { } updatedAt
+            ? updatedAt.ToString(
+                "yyyy-MM-dd HH:mm",
+                CultureInfo.InvariantCulture)
+            : "Not updated")
+    </dd>
+
+    <dt class="col-sm-3">Creator user ID</dt>
+    <dd class="col-sm-9 text-break">
+        @Model.CreatedByUserId
+    </dd>
+
+    <dt class="col-sm-3">Assignee user ID</dt>
+    <dd class="col-sm-9 text-break">
+        @Model.AssigneeUserId
+    </dd>
+</dl>
+
+<p>
+    <a asp-controller="TodoList"
+       asp-action="Tasks"
+       asp-route-id="@Model.TodoListId"
+       class="btn btn-outline-secondary">
+        Back to list tasks
+    </a>
+</p>

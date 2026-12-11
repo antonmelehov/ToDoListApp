@@ -1,5 +1,4 @@
 ﻿@using System.Globalization
-@using TodoListApp.Contracts.TodoTasks
 @using TodoListApp.WebApp.Models.TodoTasks
 @model TodoTaskListViewModel
 
@@ -63,31 +62,32 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var task in Model.Tasks.Items)
-                {
-                    var statusText = task.Status switch
-                    {
-                        TodoTaskStatus.NotStarted => "Not started",
-                        TodoTaskStatus.InProgress => "In progress",
-                        TodoTaskStatus.Completed => "Completed",
-                        _ => "Unknown",
-                    };
-
-                    <tr>
-                        <td>@task.Title</td>
-                        <td>
-                            @(string.IsNullOrWhiteSpace(task.Description)
-                                ? "No description"
-                                : task.Description)
-                        </td>
-                        <td>
-                            @task.DueDate.ToString(
-                                "yyyy-MM-dd",
-                                CultureInfo.InvariantCulture)
-                        </td>
-                        <td>@statusText</td>
-                    </tr>
-                }
+            @foreach (var task in Model.Tasks.Items)
+            {
+                <tr>
+                    <td>
+                        <a asp-controller="TodoList"
+                           asp-action="TaskDetails"
+                           asp-route-todoListId="@task.TodoListId"
+                           asp-route-id="@task.Id">
+                            @task.Title
+                        </a>
+                    </td>
+                    <td>
+                        @(string.IsNullOrWhiteSpace(task.Description)
+                            ? "No description"
+                            : task.Description)
+                    </td>
+                    <td>
+                        @task.DueDate.ToString(
+                            "yyyy-MM-dd",
+                            CultureInfo.InvariantCulture)
+                    </td>
+                    <td>
+                        <partial name="_TodoTaskStatus" model="task.Status" />
+                    </td>
+                </tr>
+            }
             </tbody>
         </table>
     </div>

@@ -1,0 +1,14 @@
+﻿@using TodoListApp.Contracts.TodoTasks
+@model TodoTaskStatus
+
+@{
+    var statusText = Model switch
+    {
+        TodoTaskStatus.NotStarted => "Not started",
+        TodoTaskStatus.InProgress => "In progress",
+        TodoTaskStatus.Completed => "Completed",
+        _ => "Unknown",
+    };
+}
+
+@statusText
