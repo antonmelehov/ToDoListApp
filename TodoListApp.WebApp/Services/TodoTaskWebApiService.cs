@@ -148,4 +148,37 @@ internal sealed class TodoTaskWebApiService : ITodoTaskWebApiService
             response,
             cancellationToken);
     }
+
+    public async Task<PagedResponse<TodoTaskResponse>> GetMyAssignedTasksAsync(
+        AssignedTasksQuery query,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+
+        var statusParameter = query.Status is { } status
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"&status={(int)status}")
+            : string.Empty;
+
+        var requestUri = new Uri(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"api/tasks/assigned?pageNumber={pageNumber}&pageSize={pageSize}&sortBy={(int)query.SortBy}{statusParameter}"),
+            UriKind.Relative);
+
+        using var response = await this.httpClient.GetAsync(
+            requestUri,
+            cancellationToken);
+
+        return await ApiResponseReader
+            .ReadRequiredJsonAsync<PagedResponse<TodoTaskResponse>>(
+                response,
+                cancellationToken);
+    }
 }
