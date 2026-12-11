@@ -1,0 +1,43 @@
+﻿@model TodoListApp.Contracts.TodoLists.TodoListResponse
+
+@{
+    ViewData["Title"] = "Delete to-do list";
+}
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <h1>@ViewData["Title"]</h1>
+
+        <div class="alert alert-warning" role="alert">
+            Deleting this list also deletes its tasks, comments,
+            and sharing permissions. This cannot be undone.
+        </div>
+
+        <dl class="row">
+            <dt class="col-sm-3">Title</dt>
+            <dd class="col-sm-9">@Model.Title</dd>
+
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">
+                @(string.IsNullOrWhiteSpace(Model.Description)
+                    ? "No description"
+                    : Model.Description)
+            </dd>
+        </dl>
+
+        <form asp-controller="TodoList"
+              asp-action="Delete"
+              asp-route-id="@Model.Id"
+              method="post">
+            <button type="submit" class="btn btn-danger">
+                Delete permanently
+            </button>
+
+            <a asp-controller="TodoList"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>

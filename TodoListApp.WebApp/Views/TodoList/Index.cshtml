@@ -71,6 +71,12 @@ else
                                class="btn btn-sm btn-outline-primary">
                                 Edit
                             </a>
+                            <a asp-controller="TodoList"
+                               asp-action="Delete"
+                               asp-route-id="@list.Id"
+                               class="btn btn-sm btn-outline-danger">
+                                Delete
+                            </a>
                         </td>
                     </tr>
                 }
