@@ -1,25 +1,38 @@
 ﻿using TodoListApp.Contracts.Common;
 using TodoListApp.Contracts.TodoLists;
 using TodoListApp.WebApi.Authentication;
+using TodoListApp.WebApi.Data;
 using TodoListApp.WebApi.Data.Entities;
 using TodoListApp.WebApi.Data.Repositories;
 
 namespace TodoListApp.WebApi.Services;
 
-internal sealed class TodoListDatabaseService : ITodoListDatabaseService
+internal sealed partial class TodoListDatabaseService : ITodoListDatabaseService
 {
     private readonly ITodoListRepository repository;
     private readonly ICurrentUser currentUser;
+    private readonly IUnitOfWork unitOfWork;
+    private readonly TimeProvider timeProvider;
+    private readonly ILogger<TodoListDatabaseService> logger;
 
     public TodoListDatabaseService(
         ITodoListRepository repository,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IUnitOfWork unitOfWork,
+        TimeProvider timeProvider,
+        ILogger<TodoListDatabaseService> logger)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(currentUser);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(logger);
 
         this.repository = repository;
         this.currentUser = currentUser;
+        this.unitOfWork = unitOfWork;
+        this.timeProvider = timeProvider;
+        this.logger = logger;
     }
 
     public async Task<PagedResponse<TodoListResponse>> GetMyListsAsync(
@@ -51,6 +64,43 @@ internal sealed class TodoListDatabaseService : ITodoListDatabaseService
             PageSize = pageSize,
         };
     }
+
+    public async Task<TodoListResponse> CreateAsync(
+        CreateTodoListRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var userId = this.currentUser.UserId;
+
+        var entity = new TodoListEntity
+        {
+            Id = Guid.NewGuid(),
+            OwnerUserId = userId,
+            Title = request.Title.Trim(),
+            Description = string.IsNullOrWhiteSpace(request.Description)
+                ? null
+                : request.Description.Trim(),
+            CreatedAtUtc = this.timeProvider.GetUtcNow().UtcDateTime,
+        };
+
+        this.repository.Add(entity);
+
+        _ = await this.unitOfWork.SaveChangesAsync(cancellationToken);
+
+        LogListCreated(this.logger, entity.Id, userId);
+
+        return MapToResponse(entity);
+    }
+
+    [LoggerMessage(
+        EventId = 1100,
+        Level = LogLevel.Information,
+        Message = "Created to-do list {ListId} for user {UserId}.")]
+    private static partial void LogListCreated(
+        ILogger logger,
+        Guid listId,
+        string userId);
 
     private static TodoListResponse MapToResponse(TodoListEntity entity)
     {

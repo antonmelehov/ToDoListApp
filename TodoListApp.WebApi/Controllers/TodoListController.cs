@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TodoListApp.Contracts.Common;
 using TodoListApp.Contracts.TodoLists;
+using TodoListApp.WebApi.Infrastructure.Validation;
 using TodoListApp.WebApi.Services;
 
 namespace TodoListApp.WebApi.Controllers;
@@ -21,22 +21,16 @@ namespace TodoListApp.WebApi.Controllers;
 public sealed class TodoListController : ControllerBase
 {
     private readonly ITodoListDatabaseService service;
-    private readonly IValidator<PaginationRequest> paginationValidator;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TodoListController"/> class.
     /// </summary>
     /// <param name="service">The to-do list application service.</param>
-    /// <param name="paginationValidator">The pagination validator.</param>
-    public TodoListController(
-        ITodoListDatabaseService service,
-        IValidator<PaginationRequest> paginationValidator)
+    public TodoListController(ITodoListDatabaseService service)
     {
         ArgumentNullException.ThrowIfNull(service);
-        ArgumentNullException.ThrowIfNull(paginationValidator);
 
         this.service = service;
-        this.paginationValidator = paginationValidator;
     }
 
     /// <summary>
@@ -46,6 +40,7 @@ public sealed class TodoListController : ControllerBase
     /// <param name="cancellationToken">The request cancellation token.</param>
     /// <returns>The requested page or an error response.</returns>
     [HttpGet]
+    [ServiceFilter(typeof(RequestValidationFilter<PaginationRequest>))]
     [ProducesResponseType<PagedResponse<TodoListResponse>>(
         StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(
@@ -59,27 +54,37 @@ public sealed class TodoListController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(pagination);
 
-        var validation = await this.paginationValidator.ValidateAsync(
-            pagination,
-            cancellationToken);
-
-        if (!validation.IsValid)
-        {
-            foreach (var failure in validation.Errors)
-            {
-                this.ModelState.AddModelError(
-                    failure.PropertyName,
-                    failure.ErrorMessage);
-            }
-
-            return this.ValidationProblem(this.ModelState);
-        }
-
         var response = await this.service.GetMyListsAsync(
             pagination.PageNumber,
             pagination.PageSize,
             cancellationToken);
 
         return this.Ok(response);
+    }
+
+    /// <summary>
+    /// Creates a to-do list owned by the authenticated user.
+    /// </summary>
+    /// <param name="request">The list properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The created list or an error response.</returns>
+    [HttpPost]
+    [ServiceFilter(typeof(RequestValidationFilter<CreateTodoListRequest>))]
+    [ProducesResponseType<TodoListResponse>(
+        StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<TodoListResponse>> CreateAsync(
+        [FromBody] CreateTodoListRequest request,
+        CancellationToken cancellationToken)
+    {
+        var created = await this.service.CreateAsync(
+            request,
+            cancellationToken);
+
+        return this.StatusCode(StatusCodes.Status201Created, created);
     }
 }

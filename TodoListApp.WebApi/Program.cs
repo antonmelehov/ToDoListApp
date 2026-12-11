@@ -10,6 +10,7 @@ using TodoListApp.WebApi.Authentication;
 using TodoListApp.WebApi.Data;
 using TodoListApp.WebApi.Data.Repositories;
 using TodoListApp.WebApi.Infrastructure.Errors;
+using TodoListApp.WebApi.Infrastructure.Validation;
 using TodoListApp.WebApi.Services;
 using TodoListApp.WebApi.Validation.Common;
 using TodoListApp.WebApi.Validation.TodoLists;
@@ -136,6 +137,10 @@ _ = builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 _ = builder.Services.AddScoped<
     ITodoListDatabaseService,
     TodoListDatabaseService>();
+
+_ = builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+
+_ = builder.Services.AddScoped(typeof(RequestValidationFilter<>));
 
 var app = builder.Build();
 
