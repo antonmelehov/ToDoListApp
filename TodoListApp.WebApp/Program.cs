@@ -1,98 +1,15 @@
-using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using TodoListApp.WebApp.Authentication;
 using TodoListApp.WebApp.Data;
-using TodoListApp.WebApp.Services;
+using TodoListApp.WebApp.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
-
-var usersConnectionString = builder.Configuration.GetConnectionString("UsersDb")
-                            ?? throw new InvalidOperationException(
-                                "Connection string 'UsersDb' is missing.");
-
-_ = builder.Services.AddDbContext<UsersDbContext>(options =>
-    options.UseSqlServer(usersConnectionString));
-
-_ = builder.Services.AddIdentityCore<IdentityUser>()
-    .AddEntityFrameworkStores<UsersDbContext>()
-    .AddSignInManager();
-
-_ = builder.Services
-    .AddAuthentication(IdentityConstants.ApplicationScheme)
-    .AddIdentityCookies();
-
-_ = builder.Services.ConfigureApplicationCookie(options =>
-{
-    options.Cookie.Name = "TodoListApp.WebApp.Auth";
-    options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.Lax;
-
-    options.LoginPath = "/Account/Login";
-    options.ExpireTimeSpan = TimeSpan.FromHours(1);
-    options.SlidingExpiration = true;
-});
-
-_ = builder.Services.AddOptions<JwtOptions>()
-    .BindConfiguration("Jwt")
-    .ValidateDataAnnotations()
-    .Validate(
-        options =>
-        {
-            if (string.IsNullOrWhiteSpace(options.SigningKey))
-            {
-                return false;
-            }
-
-            try
-            {
-                return Convert.FromBase64String(options.SigningKey).Length >= 32;
-            }
-            catch (FormatException)
-            {
-                return false;
-            }
-        },
-        "Jwt:SigningKey must be valid Base64 containing at least 32 bytes.")
-    .ValidateOnStart();
-
-_ = builder.Services.AddSingleton(TimeProvider.System);
-_ = builder.Services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
-
-_ = builder.Services.AddHttpContextAccessor();
-_ = builder.Services.AddTransient<ApiAccessTokenHandler>();
-
-var apiBaseAddressValue =
-    builder.Configuration["TodoListApi:BaseAddress"];
-
-if (!Uri.TryCreate(
-        apiBaseAddressValue,
-        UriKind.Absolute,
-        out var apiBaseAddress)
-    || apiBaseAddress.Scheme != Uri.UriSchemeHttps)
-{
-    throw new InvalidOperationException(
-        "TodoListApi:BaseAddress must be an absolute HTTPS URL.");
-}
-
-_ = builder.Services
-    .AddHttpClient<ITodoListWebApiService, TodoListWebApiService>(client =>
-    {
-        client.BaseAddress = apiBaseAddress;
-        client.DefaultRequestHeaders.Accept.Add(
-            new MediaTypeWithQualityHeaderValue("application/json"));
-    })
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-    {
-        UseCookies = false,
-        AllowAutoRedirect = false,
-    })
-    .AddHttpMessageHandler<ApiAccessTokenHandler>();
+// Add services to the container
+_ = builder.Services.AddControllersWithViews();
+_ = builder.Services.AddWebAppAuthentication(builder.Configuration);
+_ = builder.Services.AddTodoListApiClient(builder.Configuration);
 
 var app = builder.Build();
 
