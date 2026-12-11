@@ -158,4 +158,33 @@ public sealed class TodoListController : ControllerBase
 
         return this.Ok(updated);
     }
+
+    /// <summary>
+    /// Deletes a to-do list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>No content after deletion, or an error response.</returns>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DeleteAsync(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var deleted = await this.service.DeleteAsync(
+            id,
+            cancellationToken);
+
+        if (!deleted)
+        {
+            return this.NotFound();
+        }
+
+        return this.NoContent();
+    }
 }

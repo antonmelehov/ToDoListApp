@@ -141,6 +141,28 @@ internal sealed partial class TodoListDatabaseService : ITodoListDatabaseService
         return MapToResponse(entity);
     }
 
+    public async Task<bool> DeleteAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var entity = await this.GetOwnedEntityAsync(
+            id,
+            cancellationToken);
+
+        if (entity is null)
+        {
+            return false;
+        }
+
+        this.repository.Remove(entity);
+
+        _ = await this.unitOfWork.SaveChangesAsync(cancellationToken);
+
+        LogListDeleted(this.logger, entity.Id, entity.OwnerUserId);
+
+        return true;
+    }
+
     [LoggerMessage(
         EventId = 1100,
         Level = LogLevel.Information,
@@ -155,6 +177,15 @@ internal sealed partial class TodoListDatabaseService : ITodoListDatabaseService
         Level = LogLevel.Information,
         Message = "Updated to-do list {ListId} for user {UserId}.")]
     private static partial void LogListUpdated(
+        ILogger logger,
+        Guid listId,
+        string userId);
+
+    [LoggerMessage(
+        EventId = 1102,
+        Level = LogLevel.Information,
+        Message = "Deleted to-do list {ListId} for user {UserId}.")]
+    private static partial void LogListDeleted(
         ILogger logger,
         Guid listId,
         string userId);
