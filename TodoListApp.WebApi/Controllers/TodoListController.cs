@@ -22,6 +22,8 @@ public sealed class TodoListController : ControllerBase
 {
     private readonly ITodoListDatabaseService service;
 
+    private const string GetByIdRouteName = "GetTodoListById";
+
     /// <summary>
     /// Initializes a new instance of the <see cref="TodoListController"/> class.
     /// </summary>
@@ -63,6 +65,36 @@ public sealed class TodoListController : ControllerBase
     }
 
     /// <summary>
+    /// Gets a to-do list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The owned list or an error response.</returns>
+    [HttpGet("{id:guid}", Name = GetByIdRouteName)]
+    [ProducesResponseType<TodoListResponse>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<TodoListResponse>> GetByIdAsync(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        var list = await this.service.GetMyListByIdAsync(
+            id,
+            cancellationToken);
+
+        if (list is null)
+        {
+            return this.NotFound();
+        }
+
+        return this.Ok(list);
+    }
+
+    /// <summary>
     /// Creates a to-do list owned by the authenticated user.
     /// </summary>
     /// <param name="request">The list properties.</param>
@@ -85,6 +117,9 @@ public sealed class TodoListController : ControllerBase
             request,
             cancellationToken);
 
-        return this.StatusCode(StatusCodes.Status201Created, created);
+        return this.CreatedAtRoute(
+            GetByIdRouteName,
+            new { id = created.Id },
+            created);
     }
 }

@@ -34,4 +34,16 @@ public interface ITodoListDatabaseService
     Task<TodoListResponse> CreateAsync(
         CreateTodoListRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a to-do list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The list, or null if it does not exist or is owned by another user.
+    /// </returns>
+    Task<TodoListResponse?> GetMyListByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

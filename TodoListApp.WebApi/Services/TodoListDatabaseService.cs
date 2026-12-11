@@ -65,6 +65,24 @@ internal sealed partial class TodoListDatabaseService : ITodoListDatabaseService
         };
     }
 
+    public async Task<TodoListResponse?> GetMyListByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = this.currentUser.UserId;
+
+        var entity = await this.repository.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        if (entity is null || entity.OwnerUserId != userId)
+        {
+            return null;
+        }
+
+        return MapToResponse(entity);
+    }
+
     public async Task<TodoListResponse> CreateAsync(
         CreateTodoListRequest request,
         CancellationToken cancellationToken = default)
