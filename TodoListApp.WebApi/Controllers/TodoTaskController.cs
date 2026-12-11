@@ -220,4 +220,38 @@ public sealed class TodoTaskController : ControllerBase
 
         return this.Ok(updated);
     }
+
+    /// <summary>
+    /// Gets a filtered and ordered page of tasks assigned to the authenticated user.
+    /// </summary>
+    /// <param name="query">The filtering and sorting options.</param>
+    /// <param name="pagination">The pagination parameters.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The requested page or an error response.</returns>
+    [HttpGet("~/api/tasks/assigned")]
+    [ServiceFilter(typeof(RequestValidationFilter<AssignedTasksQuery>))]
+    [ServiceFilter(typeof(RequestValidationFilter<PaginationRequest>))]
+    [ProducesResponseType<PagedResponse<TodoTaskResponse>>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<PagedResponse<TodoTaskResponse>>> GetMyAssignedTasksAsync(
+        [FromQuery] AssignedTasksQuery query,
+        [FromQuery] PaginationRequest pagination,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(pagination);
+
+        var response = await this.service.GetMyAssignedTasksAsync(
+            query,
+            pagination.PageNumber,
+            pagination.PageSize,
+            cancellationToken);
+
+        return this.Ok(response);
+    }
 }
