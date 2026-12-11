@@ -7,6 +7,7 @@ using TodoListApp.Contracts.TodoLists;
 using TodoListApp.WebApp.Infrastructure.Http;
 using TodoListApp.WebApp.Models;
 using TodoListApp.WebApp.Models.TodoLists;
+using TodoListApp.WebApp.Models.TodoTasks;
 using TodoListApp.WebApp.Services;
 
 namespace TodoListApp.WebApp.Controllers;
@@ -22,21 +23,26 @@ namespace TodoListApp.WebApp.Controllers;
 public sealed partial class TodoListController : Controller
 {
     private readonly ITodoListWebApiService service;
+    private readonly ITodoTaskWebApiService taskService;
     private readonly ILogger<TodoListController> logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TodoListController"/> class.
     /// </summary>
     /// <param name="service">The to-do list API client.</param>
+    /// <param name="taskService">The task API client.</param>
     /// <param name="logger">The controller logger.</param>
     public TodoListController(
         ITodoListWebApiService service,
+        ITodoTaskWebApiService taskService,
         ILogger<TodoListController> logger)
     {
         ArgumentNullException.ThrowIfNull(service);
+        ArgumentNullException.ThrowIfNull(taskService);
         ArgumentNullException.ThrowIfNull(logger);
 
         this.service = service;
+        this.taskService = taskService;
         this.logger = logger;
     }
 
@@ -344,6 +350,60 @@ public sealed partial class TodoListController : Controller
             return this.ShowApiError(
                 StatusCodes.Status504GatewayTimeout);
         }
+    }
+
+    /// <summary>
+    /// Displays tasks belonging to a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The containing list identifier.</param>
+    /// <param name="pageNumber">The requested page number.</param>
+    /// <param name="pageSize">The maximum number of tasks on the page.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The task page or an error response.</returns>
+    [HttpGet]
+    public async Task<IActionResult> Tasks(
+        [FromRoute] Guid id,
+        [FromQuery, Range(1, int.MaxValue)] int pageNumber = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        if (!this.ModelState.IsValid)
+        {
+            return this.BadRequest(this.ModelState);
+        }
+
+        return await this.ExecuteApiReadAsync(
+            async () =>
+            {
+                var list = await this.service.GetMyListByIdAsync(
+                    id,
+                    cancellationToken);
+
+                if (list is null)
+                {
+                    return this.NotFound();
+                }
+
+                var tasks = await this.taskService.GetMyListTasksAsync(
+                    id,
+                    pageNumber,
+                    pageSize,
+                    cancellationToken);
+
+                if (tasks is null)
+                {
+                    return this.NotFound();
+                }
+
+                var model = new TodoTaskListViewModel
+                {
+                    TodoList = list,
+                    Tasks = tasks,
+                };
+
+                return this.View(model);
+            },
+            cancellationToken);
     }
 
     [LoggerMessage(
