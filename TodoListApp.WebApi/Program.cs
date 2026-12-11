@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using TodoListApp.Contracts.Common;
 using TodoListApp.Contracts.TodoLists;
+using TodoListApp.Contracts.TodoTasks;
 using TodoListApp.WebApi.Data;
 using TodoListApp.WebApi.Data.Repositories;
 using TodoListApp.WebApi.DependencyInjection;
@@ -10,6 +11,7 @@ using TodoListApp.WebApi.Infrastructure.Validation;
 using TodoListApp.WebApi.Services;
 using TodoListApp.WebApi.Validation.Common;
 using TodoListApp.WebApi.Validation.TodoLists;
+using TodoListApp.WebApi.Validation.TodoTasks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -41,6 +43,10 @@ _ = builder.Services.AddScoped<
 _ = builder.Services.AddScoped<
     IValidator<PaginationRequest>,
     PaginationRequestValidator>();
+
+_ = builder.Services.AddScoped<
+    IValidator<CreateTodoTaskRequest>,
+    CreateTodoTaskRequestValidator>();
 
 _ = builder.Services.AddProblemDetails(options =>
 {
