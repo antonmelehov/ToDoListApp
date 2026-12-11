@@ -247,6 +247,46 @@ internal sealed partial class TodoTaskDatabaseService
         };
     }
 
+    public async Task<TodoTaskResponse?> ChangeMyAssignedTaskStatusAsync(
+        Guid id,
+        ChangeTodoTaskStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var userId = this.currentUser.UserId;
+
+        var entity = await this.taskRepository.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        if (entity is null || entity.AssigneeUserId != userId)
+        {
+            return null;
+        }
+
+        if (entity.Status == request.Status)
+        {
+            return MapToResponse(entity);
+        }
+
+        var previousStatus = entity.Status;
+
+        entity.Status = request.Status;
+        entity.UpdatedAtUtc = this.timeProvider.GetUtcNow().UtcDateTime;
+
+        _ = await this.unitOfWork.SaveChangesAsync(cancellationToken);
+
+        LogAssignedTaskStatusChanged(
+            this.logger,
+            id,
+            userId,
+            previousStatus,
+            entity.Status);
+
+        return MapToResponse(entity);
+    }
+
     private static TodoTaskResponse MapToResponse(TodoTaskEntity entity)
     {
         return new TodoTaskResponse
@@ -297,6 +337,17 @@ internal sealed partial class TodoTaskDatabaseService
         Guid taskId,
         Guid listId,
         string userId);
+
+    [LoggerMessage(
+        EventId = 1203,
+        Level = LogLevel.Information,
+        Message = "Changed assigned task {TaskId} status from {PreviousStatus} to {NewStatus} by user {UserId}.")]
+    private static partial void LogAssignedTaskStatusChanged(
+        ILogger logger,
+        Guid taskId,
+        string userId,
+        TodoTaskStatus previousStatus,
+        TodoTaskStatus newStatus);
 
     private async Task<bool> IsListOwnedAsync(
         Guid todoListId,
