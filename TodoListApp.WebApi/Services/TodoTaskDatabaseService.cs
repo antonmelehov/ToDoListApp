@@ -79,21 +79,12 @@ internal sealed partial class TodoTaskDatabaseService
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        if (!await this.IsListOwnedAsync(todoListId, cancellationToken))
-        {
-            return null;
-        }
-
-        var entity = await this.taskRepository.GetByIdAsync(
+        var entity = await this.GetOwnedTaskEntityAsync(
+            todoListId,
             id,
             cancellationToken);
 
-        if (entity is null || entity.TodoListId != todoListId)
-        {
-            return null;
-        }
-
-        return MapToResponse(entity);
+        return entity is null ? null : MapToResponse(entity);
     }
 
     public async Task<TodoTaskResponse?> CreateAsync(
@@ -138,6 +129,34 @@ internal sealed partial class TodoTaskDatabaseService
         return MapToResponse(entity);
     }
 
+    public async Task<bool> DeleteAsync(
+        Guid todoListId,
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var entity = await this.GetOwnedTaskEntityAsync(
+            todoListId,
+            id,
+            cancellationToken);
+
+        if (entity is null)
+        {
+            return false;
+        }
+
+        this.taskRepository.Remove(entity);
+
+        _ = await this.unitOfWork.SaveChangesAsync(cancellationToken);
+
+        LogTaskDeleted(
+            this.logger,
+            id,
+            todoListId,
+            this.currentUser.UserId);
+
+        return true;
+    }
+
     private static TodoTaskResponse MapToResponse(TodoTaskEntity entity)
     {
         return new TodoTaskResponse
@@ -169,6 +188,16 @@ internal sealed partial class TodoTaskDatabaseService
         Guid listId,
         string userId);
 
+    [LoggerMessage(
+        EventId = 1201,
+        Level = LogLevel.Information,
+        Message = "Deleted task {TaskId} from list {ListId} by user {UserId}.")]
+    private static partial void LogTaskDeleted(
+        ILogger logger,
+        Guid taskId,
+        Guid listId,
+        string userId);
+
     private async Task<bool> IsListOwnedAsync(
         Guid todoListId,
         CancellationToken cancellationToken)
@@ -179,5 +208,24 @@ internal sealed partial class TodoTaskDatabaseService
 
         return list is not null
                && list.OwnerUserId == this.currentUser.UserId;
+    }
+
+    private async Task<TodoTaskEntity?> GetOwnedTaskEntityAsync(
+        Guid todoListId,
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        if (!await this.IsListOwnedAsync(todoListId, cancellationToken))
+        {
+            return null;
+        }
+
+        var entity = await this.taskRepository.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        return entity is not null && entity.TodoListId == todoListId
+            ? entity
+            : null;
     }
 }
