@@ -1,0 +1,96 @@
+﻿@using System.Globalization
+@using TodoListApp.Contracts.TodoTasks
+@using TodoListApp.WebApp.Models.TodoTasks
+@model TodoTaskListViewModel
+
+@{
+    ViewData["Title"] = Model.TodoList.Title;
+
+    var pagination = new PaginationViewModel
+    {
+        PageNumber = Model.Tasks.PageNumber,
+        PageSize = Model.Tasks.PageSize,
+        TotalCount = Model.Tasks.TotalCount,
+        ControllerName = "TodoList",
+        ActionName = "Tasks",
+        Id = Model.TodoList.Id,
+    };
+}
+
+<h1>@Model.TodoList.Title</h1>
+
+@if (!string.IsNullOrWhiteSpace(Model.TodoList.Description))
+{
+    <p>@Model.TodoList.Description</p>
+}
+
+<p>
+    <a asp-controller="TodoList"
+       asp-action="Index"
+       class="btn btn-outline-secondary">
+        Back to My lists
+    </a>
+</p>
+
+@if (Model.Tasks.TotalCount == 0)
+{
+    <p>This list has no tasks yet.</p>
+}
+else if (Model.Tasks.Items.Count == 0)
+{
+    <p>There are no tasks on this page.</p>
+
+    <a asp-controller="TodoList"
+       asp-action="Tasks"
+       asp-route-id="@Model.TodoList.Id"
+       asp-route-pageNumber="1"
+       asp-route-pageSize="@Model.Tasks.PageSize">
+        Return to the first page
+    </a>
+}
+else
+{
+    <p>Total tasks: @Model.Tasks.TotalCount</p>
+
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Due date</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in Model.Tasks.Items)
+                {
+                    var statusText = task.Status switch
+                    {
+                        TodoTaskStatus.NotStarted => "Not started",
+                        TodoTaskStatus.InProgress => "In progress",
+                        TodoTaskStatus.Completed => "Completed",
+                        _ => "Unknown",
+                    };
+
+                    <tr>
+                        <td>@task.Title</td>
+                        <td>
+                            @(string.IsNullOrWhiteSpace(task.Description)
+                                ? "No description"
+                                : task.Description)
+                        </td>
+                        <td>
+                            @task.DueDate.ToString(
+                                "yyyy-MM-dd",
+                                CultureInfo.InvariantCulture)
+                        </td>
+                        <td>@statusText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="_Pagination" model="pagination" />
+}

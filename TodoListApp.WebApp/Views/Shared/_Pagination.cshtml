@@ -1,0 +1,42 @@
+﻿@model PaginationViewModel
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Pagination">
+        <ul class="pagination">
+            @if (Model.PageNumber > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link"
+                       asp-controller="@Model.ControllerName"
+                       asp-action="@Model.ActionName"
+                       asp-route-id="@Model.Id"
+                       asp-route-pageNumber="@(Model.PageNumber - 1)"
+                       asp-route-pageSize="@Model.PageSize">
+                        Previous
+                    </a>
+                </li>
+            }
+
+            <li class="page-item disabled">
+                <span class="page-link" aria-current="page">
+                    Page @Model.PageNumber of @Model.TotalPages
+                </span>
+            </li>
+
+            @if (Model.PageNumber < Model.TotalPages)
+            {
+                <li class="page-item">
+                    <a class="page-link"
+                       asp-controller="@Model.ControllerName"
+                       asp-action="@Model.ActionName"
+                       asp-route-id="@Model.Id"
+                       asp-route-pageNumber="@(Model.PageNumber + 1)"
+                       asp-route-pageSize="@Model.PageSize">
+                        Next
+                    </a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
