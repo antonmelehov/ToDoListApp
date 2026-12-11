@@ -181,4 +181,43 @@ public sealed class TodoTaskController : ControllerBase
 
         return this.NoContent();
     }
+
+    /// <summary>
+    /// Updates a task in a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="request">The replacement task properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The updated task or an error response.</returns>
+    [HttpPut("{id:guid}")]
+    [ServiceFilter(typeof(RequestValidationFilter<UpdateTodoTaskRequest>))]
+    [ProducesResponseType<TodoTaskResponse>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<TodoTaskResponse>> UpdateAsync(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        [FromBody] UpdateTodoTaskRequest request,
+        CancellationToken cancellationToken)
+    {
+        var updated = await this.service.UpdateAsync(
+            todoListId,
+            id,
+            request,
+            cancellationToken);
+
+        if (updated is null)
+        {
+            return this.NotFound();
+        }
+
+        return this.Ok(updated);
+    }
 }
