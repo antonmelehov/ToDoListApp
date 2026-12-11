@@ -1,0 +1,100 @@
+﻿@using System.Globalization
+@using TodoListApp.WebApp.Models.TodoTasks
+@model AssignedTasksViewModel
+
+@{
+    ViewData["Title"] = "Assigned tasks";
+
+    var pagination = new PaginationViewModel
+    {
+        PageNumber = Model.Tasks.PageNumber,
+        PageSize = Model.Tasks.PageSize,
+        TotalCount = Model.Tasks.TotalCount,
+        ControllerName = "TodoList",
+        ActionName = "AssignedTasks",
+    };
+
+    pagination.RouteValues["sortBy"] =
+        ((int)Model.Filter.SortBy).ToString(CultureInfo.InvariantCulture);
+
+    if (Model.Filter.Status is { } status)
+    {
+        pagination.RouteValues["status"] =
+            ((int)status).ToString(CultureInfo.InvariantCulture);
+    }
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<form asp-controller="TodoList"
+      asp-action="AssignedTasks"
+      method="get"
+      class="mb-4">
+
+    <input type="hidden" name="pageNumber" value="1" />
+    <input type="hidden" name="pageSize" value="@Model.Tasks.PageSize" />
+
+    <partial name="_AssignedTasksFilter" model="Model.Filter" />
+</form>
+
+@if (Model.Tasks.TotalCount == 0)
+{
+    <p>No assigned tasks match the selected status.</p>
+}
+else if (Model.Tasks.Items.Count == 0)
+{
+    <p>There are no tasks on this page.</p>
+
+    <a asp-controller="TodoList"
+       asp-action="AssignedTasks"
+       asp-all-route-data="@pagination.RouteValues"
+       asp-route-pageNumber="1"
+       asp-route-pageSize="@Model.Tasks.PageSize">
+        Return to the first page
+    </a>
+}
+else
+{
+    <p>Total matching tasks: @Model.Tasks.TotalCount</p>
+
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Due date</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in Model.Tasks.Items)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="TodoList"
+                               asp-action="TaskDetails"
+                               asp-route-todoListId="@task.TodoListId"
+                               asp-route-id="@task.Id">
+                                @task.Title
+                            </a>
+                        </td>
+                        <td>
+                            @(string.IsNullOrWhiteSpace(task.Description)
+                                ? "No description"
+                                : task.Description)
+                        </td>
+                        <td>
+                            <partial name="_TodoTaskDueDate" model="task" />
+                        </td>
+                        <td>
+                            <partial name="_TodoTaskStatus" model="task.Status" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="_Pagination" model="pagination" />
+}

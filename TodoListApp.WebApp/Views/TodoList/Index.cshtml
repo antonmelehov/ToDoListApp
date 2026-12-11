@@ -24,6 +24,11 @@
        class="btn btn-primary">
         Create a list
     </a>
+    <a asp-controller="TodoList"
+       asp-action="AssignedTasks"
+       class="btn btn-outline-primary">
+        Assigned tasks
+    </a>
 </p>
 
 @if (Model.TotalCount == 0)
