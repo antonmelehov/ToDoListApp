@@ -9,14 +9,12 @@ internal sealed class CreateTodoTaskRequestValidator
     public CreateTodoTaskRequestValidator()
     {
         _ = this.RuleFor(request => request.Title)
-            .NotEmpty()
-            .MaximumLength(TodoTaskLimits.TitleMaxLength);
+            .ValidTaskTitle();
 
         _ = this.RuleFor(request => request.Description)
-            .MaximumLength(TodoTaskLimits.DescriptionMaxLength);
+            .ValidTaskDescription();
 
         _ = this.RuleFor(request => request.DueDate)
-            .NotEmpty()
-            .WithMessage("A due date is required.");
+            .ValidTaskDueDate();
     }
 }
