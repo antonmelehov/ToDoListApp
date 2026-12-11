@@ -46,4 +46,10 @@ public sealed class PaginationViewModel
     /// </summary>
     public int TotalPages => (int)Math.Ceiling(
         this.TotalCount / (double)this.PageSize);
+
+    /// <summary>
+    /// Gets additional route values preserved in pagination links.
+    /// </summary>
+    public IDictionary<string, string> RouteValues { get; }
+        = new Dictionary<string, string>();
 }
