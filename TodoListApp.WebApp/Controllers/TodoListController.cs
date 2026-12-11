@@ -138,7 +138,8 @@ public sealed partial class TodoListController : Controller
         {
             if (exception.StatusCode == HttpStatusCode.BadRequest)
             {
-                return this.CreateFailureView(
+                return this.FormFailureView(
+                    nameof(this.Create),
                     model,
                     exception,
                     StatusCodes.Status400BadRequest,
@@ -149,7 +150,8 @@ public sealed partial class TodoListController : Controller
                 ? StatusCodes.Status502BadGateway
                 : StatusCodes.Status503ServiceUnavailable;
 
-            return this.CreateFailureView(
+            return this.FormFailureView(
+                nameof(this.Create),
                 model,
                 exception,
                 statusCode,
@@ -158,11 +160,158 @@ public sealed partial class TodoListController : Controller
         catch (OperationCanceledException exception)
             when (!cancellationToken.IsCancellationRequested)
         {
-            return this.CreateFailureView(
+            return this.FormFailureView(
+                nameof(this.Create),
                 model,
                 exception,
                 StatusCodes.Status504GatewayTimeout,
                 "The request timed out. Check My lists before trying again.");
+        }
+    }
+
+    /// <summary>
+    /// Displays the edit form for a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The populated form or an error response.</returns>
+    [HttpGet]
+    public async Task<IActionResult> Edit(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        if (!this.ModelState.IsValid)
+        {
+            return this.BadRequest(this.ModelState);
+        }
+
+        try
+        {
+            var list = await this.service.GetMyListByIdAsync(
+                id,
+                cancellationToken);
+
+            if (list is null)
+            {
+                return this.NotFound();
+            }
+
+            var model = new EditTodoListViewModel
+            {
+                Id = list.Id,
+                Title = list.Title,
+                Description = list.Description,
+            };
+
+            return this.View(model);
+        }
+        catch (HttpRequestException exception)
+        {
+            LogApiFailure(
+                this.logger,
+                exception,
+                this.HttpContext.TraceIdentifier);
+
+            var statusCode = exception.StatusCode.HasValue
+                ? StatusCodes.Status502BadGateway
+                : StatusCodes.Status503ServiceUnavailable;
+
+            return this.ShowApiError(statusCode);
+        }
+        catch (OperationCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            LogApiFailure(
+                this.logger,
+                exception,
+                this.HttpContext.TraceIdentifier);
+
+            return this.ShowApiError(
+                StatusCodes.Status504GatewayTimeout);
+        }
+    }
+
+    /// <summary>
+    /// Saves changes to a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier from the route.</param>
+    /// <param name="model">The submitted list properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>A redirect after success, the form, or an error response.</returns>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [ActionName("Edit")]
+    public async Task<IActionResult> EditAsync(
+        [FromRoute] Guid id,
+        [FromForm] EditTodoListViewModel model,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (id == Guid.Empty)
+        {
+            return this.NotFound();
+        }
+
+        model.Id = id;
+
+        if (!this.ModelState.IsValid)
+        {
+            return this.View("Edit", model);
+        }
+
+        var request = new UpdateTodoListRequest
+        {
+            Title = model.Title,
+            Description = model.Description,
+        };
+
+        try
+        {
+            var updated = await this.service.UpdateAsync(
+                id,
+                request,
+                cancellationToken);
+
+            if (updated is null)
+            {
+                return this.NotFound();
+            }
+
+            return this.RedirectToAction(nameof(this.Index));
+        }
+        catch (HttpRequestException exception)
+        {
+            if (exception.StatusCode == HttpStatusCode.BadRequest)
+            {
+                return this.FormFailureView(
+                    nameof(this.Edit),
+                    model,
+                    exception,
+                    StatusCodes.Status400BadRequest,
+                    "The changes could not be saved. Check the title and description.");
+            }
+
+            var statusCode = exception.StatusCode.HasValue
+                ? StatusCodes.Status502BadGateway
+                : StatusCodes.Status503ServiceUnavailable;
+
+            return this.FormFailureView(
+                nameof(this.Edit),
+                model,
+                exception,
+                statusCode,
+                "We couldn't confirm that your changes were saved. Reload the list before trying again.");
+        }
+        catch (OperationCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            return this.FormFailureView(
+                nameof(this.Edit),
+                model,
+                exception,
+                StatusCodes.Status504GatewayTimeout,
+                "The request timed out. Reload the list to check whether your changes were saved.");
         }
     }
 
@@ -178,10 +327,11 @@ public sealed partial class TodoListController : Controller
     [LoggerMessage(
         EventId = 2001,
         Level = LogLevel.Warning,
-        Message = "Could not complete the list creation request. TraceId: {TraceId}")]
-    private static partial void LogListCreationFailed(
+        Message = "Form submission {ViewName} failed. TraceId: {TraceId}")]
+    private static partial void LogFormSubmissionFailed(
         ILogger logger,
         Exception exception,
+        string viewName,
         string traceId);
 
     private ViewResult ShowApiError(int statusCode)
@@ -194,20 +344,22 @@ public sealed partial class TodoListController : Controller
         });
     }
 
-    private ViewResult CreateFailureView(
-        CreateTodoListViewModel model,
+    private ViewResult FormFailureView(
+        string viewName,
+        object model,
         Exception exception,
         int statusCode,
         string message)
     {
-        LogListCreationFailed(
+        LogFormSubmissionFailed(
             this.logger,
             exception,
+            viewName,
             this.HttpContext.TraceIdentifier);
 
         this.Response.StatusCode = statusCode;
         this.ModelState.AddModelError(string.Empty, message);
 
-        return this.View("Create", model);
+        return this.View(viewName, model);
     }
 }
