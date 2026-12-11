@@ -47,4 +47,27 @@ internal sealed class TodoTaskWebApiService : ITodoTaskWebApiService
                 response,
                 cancellationToken);
     }
+
+    public async Task<TodoTaskResponse?> GetMyListTaskByIdAsync(
+        Guid todoListId,
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = new Uri(
+            $"api/todolists/{todoListId:D}/tasks/{id:D}",
+            UriKind.Relative);
+
+        using var response = await this.httpClient.GetAsync(
+            requestUri,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        return await ApiResponseReader.ReadRequiredJsonAsync<TodoTaskResponse>(
+            response,
+            cancellationToken);
+    }
 }
