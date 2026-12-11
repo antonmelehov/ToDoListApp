@@ -166,14 +166,6 @@ if (app.Configuration.GetValue<bool>("DemoSeed:Enabled"))
 if (app.Environment.IsDevelopment())
 {
     _ = app.MapOpenApi();
-
-    _ = app.MapGet(
-            "/api/auth-check",
-            (ICurrentUser currentUser) => Results.Ok(new
-            {
-                UserId = currentUser.UserId,
-            }))
-        .RequireAuthorization();
 }
 
 _ = app.UseExceptionHandler();
