@@ -4,6 +4,7 @@ using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TodoListApp.Contracts.TodoLists;
+using TodoListApp.WebApp.Infrastructure.Http;
 using TodoListApp.WebApp.Models;
 using TodoListApp.WebApp.Models.TodoLists;
 using TodoListApp.WebApp.Services;
@@ -57,39 +58,17 @@ public sealed partial class TodoListController : Controller
             return this.BadRequest(this.ModelState);
         }
 
-        try
-        {
-            var page = await this.service.GetMyListsAsync(
-                pageNumber,
-                pageSize,
-                cancellationToken);
+        return await this.ExecuteApiReadAsync(
+            async () =>
+            {
+                var page = await this.service.GetMyListsAsync(
+                    pageNumber,
+                    pageSize,
+                    cancellationToken);
 
-            return this.View(page);
-        }
-        catch (HttpRequestException exception)
-        {
-            LogApiFailure(
-                this.logger,
-                exception,
-                this.HttpContext.TraceIdentifier);
-
-            var statusCode = exception.StatusCode.HasValue
-                ? StatusCodes.Status502BadGateway
-                : StatusCodes.Status503ServiceUnavailable;
-
-            return this.ShowApiError(statusCode);
-        }
-        catch (OperationCanceledException exception)
-            when (!cancellationToken.IsCancellationRequested)
-        {
-            LogApiFailure(
-                this.logger,
-                exception,
-                this.HttpContext.TraceIdentifier);
-
-            return this.ShowApiError(
-                StatusCodes.Status504GatewayTimeout);
-        }
+                return this.View(page);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -128,45 +107,37 @@ public sealed partial class TodoListController : Controller
             Description = model.Description,
         };
 
-        try
-        {
-            _ = await this.service.CreateAsync(request, cancellationToken);
-
-            return this.RedirectToAction(nameof(this.Index));
-        }
-        catch (HttpRequestException exception)
-        {
-            if (exception.StatusCode == HttpStatusCode.BadRequest)
+        return await ExecuteApiFormAsync(
+            async () =>
             {
+                _ = await this.service.CreateAsync(
+                    request,
+                    cancellationToken);
+
+                return this.RedirectToAction(nameof(this.Index));
+            },
+            (exception, statusCode) =>
+            {
+                var message = statusCode switch
+                {
+                    StatusCodes.Status400BadRequest =>
+                        "The list could not be created. Check its title and description.",
+
+                    StatusCodes.Status504GatewayTimeout =>
+                        "The request timed out. Check My lists before trying again.",
+
+                    _ =>
+                        "We couldn't confirm that your list was created. Check My lists before trying again.",
+                };
+
                 return this.FormFailureView(
                     nameof(this.Create),
                     model,
                     exception,
-                    StatusCodes.Status400BadRequest,
-                    "The list could not be created. Check its title and description.");
-            }
-
-            var statusCode = exception.StatusCode.HasValue
-                ? StatusCodes.Status502BadGateway
-                : StatusCodes.Status503ServiceUnavailable;
-
-            return this.FormFailureView(
-                nameof(this.Create),
-                model,
-                exception,
-                statusCode,
-                "We couldn't confirm that your list was created. Check My lists before trying again.");
-        }
-        catch (OperationCanceledException exception)
-            when (!cancellationToken.IsCancellationRequested)
-        {
-            return this.FormFailureView(
-                nameof(this.Create),
-                model,
-                exception,
-                StatusCodes.Status504GatewayTimeout,
-                "The request timed out. Check My lists before trying again.");
-        }
+                    statusCode,
+                    message);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -185,50 +156,28 @@ public sealed partial class TodoListController : Controller
             return this.BadRequest(this.ModelState);
         }
 
-        try
-        {
-            var list = await this.service.GetMyListByIdAsync(
-                id,
-                cancellationToken);
-
-            if (list is null)
+        return await this.ExecuteApiReadAsync(
+            async () =>
             {
-                return this.NotFound();
-            }
+                var list = await this.service.GetMyListByIdAsync(
+                    id,
+                    cancellationToken);
 
-            var model = new EditTodoListViewModel
-            {
-                Id = list.Id,
-                Title = list.Title,
-                Description = list.Description,
-            };
+                if (list is null)
+                {
+                    return this.NotFound();
+                }
 
-            return this.View(model);
-        }
-        catch (HttpRequestException exception)
-        {
-            LogApiFailure(
-                this.logger,
-                exception,
-                this.HttpContext.TraceIdentifier);
+                var model = new EditTodoListViewModel
+                {
+                    Id = list.Id,
+                    Title = list.Title,
+                    Description = list.Description,
+                };
 
-            var statusCode = exception.StatusCode.HasValue
-                ? StatusCodes.Status502BadGateway
-                : StatusCodes.Status503ServiceUnavailable;
-
-            return this.ShowApiError(statusCode);
-        }
-        catch (OperationCanceledException exception)
-            when (!cancellationToken.IsCancellationRequested)
-        {
-            LogApiFailure(
-                this.logger,
-                exception,
-                this.HttpContext.TraceIdentifier);
-
-            return this.ShowApiError(
-                StatusCodes.Status504GatewayTimeout);
-        }
+                return this.View(model);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -266,53 +215,43 @@ public sealed partial class TodoListController : Controller
             Description = model.Description,
         };
 
-        try
-        {
-            var updated = await this.service.UpdateAsync(
-                id,
-                request,
-                cancellationToken);
-
-            if (updated is null)
+        return await ExecuteApiFormAsync(
+            async () =>
             {
-                return this.NotFound();
-            }
+                var updated = await this.service.UpdateAsync(
+                    id,
+                    request,
+                    cancellationToken);
 
-            return this.RedirectToAction(nameof(this.Index));
-        }
-        catch (HttpRequestException exception)
-        {
-            if (exception.StatusCode == HttpStatusCode.BadRequest)
+                if (updated is null)
+                {
+                    return this.NotFound();
+                }
+
+                return this.RedirectToAction(nameof(this.Index));
+            },
+            (exception, statusCode) =>
             {
+                var message = statusCode switch
+                {
+                    StatusCodes.Status400BadRequest =>
+                        "The changes could not be saved. Check the title and description.",
+
+                    StatusCodes.Status504GatewayTimeout =>
+                        "The request timed out. Reload the list to check whether your changes were saved.",
+
+                    _ =>
+                        "We couldn't confirm that your changes were saved. Reload the list before trying again.",
+                };
+
                 return this.FormFailureView(
                     nameof(this.Edit),
                     model,
                     exception,
-                    StatusCodes.Status400BadRequest,
-                    "The changes could not be saved. Check the title and description.");
-            }
-
-            var statusCode = exception.StatusCode.HasValue
-                ? StatusCodes.Status502BadGateway
-                : StatusCodes.Status503ServiceUnavailable;
-
-            return this.FormFailureView(
-                nameof(this.Edit),
-                model,
-                exception,
-                statusCode,
-                "We couldn't confirm that your changes were saved. Reload the list before trying again.");
-        }
-        catch (OperationCanceledException exception)
-            when (!cancellationToken.IsCancellationRequested)
-        {
-            return this.FormFailureView(
-                nameof(this.Edit),
-                model,
-                exception,
-                StatusCodes.Status504GatewayTimeout,
-                "The request timed out. Reload the list to check whether your changes were saved.");
-        }
+                    statusCode,
+                    message);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -331,43 +270,21 @@ public sealed partial class TodoListController : Controller
             return this.BadRequest(this.ModelState);
         }
 
-        try
-        {
-            var list = await this.service.GetMyListByIdAsync(
-                id,
-                cancellationToken);
-
-            if (list is null)
+        return await this.ExecuteApiReadAsync(
+            async () =>
             {
-                return this.NotFound();
-            }
+                var list = await this.service.GetMyListByIdAsync(
+                    id,
+                    cancellationToken);
 
-            return this.View(list);
-        }
-        catch (HttpRequestException exception)
-        {
-            LogApiFailure(
-                this.logger,
-                exception,
-                this.HttpContext.TraceIdentifier);
+                if (list is null)
+                {
+                    return this.NotFound();
+                }
 
-            var statusCode = exception.StatusCode.HasValue
-                ? StatusCodes.Status502BadGateway
-                : StatusCodes.Status503ServiceUnavailable;
-
-            return this.ShowApiError(statusCode);
-        }
-        catch (OperationCanceledException exception)
-            when (!cancellationToken.IsCancellationRequested)
-        {
-            LogApiFailure(
-                this.logger,
-                exception,
-                this.HttpContext.TraceIdentifier);
-
-            return this.ShowApiError(
-                StatusCodes.Status504GatewayTimeout);
-        }
+                return this.View(list);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -458,6 +375,35 @@ public sealed partial class TodoListController : Controller
         Guid listId,
         string traceId);
 
+    private static async Task<IActionResult> ExecuteApiFormAsync(
+        Func<Task<IActionResult>> operation,
+        Func<Exception, int, IActionResult> failureHandler,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await operation();
+        }
+        catch (HttpRequestException exception)
+        {
+            var statusCode = exception.StatusCode switch
+            {
+                HttpStatusCode.BadRequest => StatusCodes.Status400BadRequest,
+                null => StatusCodes.Status503ServiceUnavailable,
+                _ => StatusCodes.Status502BadGateway,
+            };
+
+            return failureHandler(exception, statusCode);
+        }
+        catch (OperationCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            return failureHandler(
+                exception,
+                StatusCodes.Status504GatewayTimeout);
+        }
+    }
+
     private ViewResult ShowApiError(int statusCode)
     {
         this.Response.StatusCode = statusCode;
@@ -482,8 +428,91 @@ public sealed partial class TodoListController : Controller
             this.HttpContext.TraceIdentifier);
 
         this.Response.StatusCode = statusCode;
-        this.ModelState.AddModelError(string.Empty, message);
+
+        var hasValidationErrors =
+            statusCode == StatusCodes.Status400BadRequest
+            && this.TryAddApiValidationErrors(exception);
+
+        if (!hasValidationErrors)
+        {
+            this.ModelState.AddModelError(string.Empty, message);
+        }
 
         return this.View(viewName, model);
+    }
+
+    private bool TryAddApiValidationErrors(Exception exception)
+    {
+        if (exception is not ApiResponseException apiException
+            || apiException.StatusCode != HttpStatusCode.BadRequest
+            || apiException.Problem is null)
+        {
+            return false;
+        }
+
+        var hasErrors = false;
+
+        foreach (var error in apiException.Problem.Errors)
+        {
+            // These API request properties match the Create and Edit form fields.
+            // Unrecognized fields belong in the form's validation summary.
+            var modelStateKey = error.Key switch
+            {
+                nameof(CreateTodoListViewModel.Title)
+                    => nameof(CreateTodoListViewModel.Title),
+
+                nameof(CreateTodoListViewModel.Description)
+                    => nameof(CreateTodoListViewModel.Description),
+
+                _ => string.Empty,
+            };
+
+            foreach (var message in error.Value)
+            {
+                if (string.IsNullOrWhiteSpace(message))
+                {
+                    continue;
+                }
+
+                this.ModelState.AddModelError(modelStateKey, message);
+                hasErrors = true;
+            }
+        }
+
+        return hasErrors;
+    }
+
+    private async Task<IActionResult> ExecuteApiReadAsync(
+        Func<Task<IActionResult>> operation,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await operation();
+        }
+        catch (HttpRequestException exception)
+        {
+            LogApiFailure(
+                this.logger,
+                exception,
+                this.HttpContext.TraceIdentifier);
+
+            var statusCode = exception.StatusCode.HasValue
+                ? StatusCodes.Status502BadGateway
+                : StatusCodes.Status503ServiceUnavailable;
+
+            return this.ShowApiError(statusCode);
+        }
+        catch (OperationCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested)
+        {
+            LogApiFailure(
+                this.logger,
+                exception,
+                this.HttpContext.TraceIdentifier);
+
+            return this.ShowApiError(
+                StatusCodes.Status504GatewayTimeout);
+        }
     }
 }
