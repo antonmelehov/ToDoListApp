@@ -46,4 +46,18 @@ public interface ITodoListDatabaseService
     Task<TodoListResponse?> GetMyListByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates a to-do list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="request">The validated replacement properties.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// The updated list, or null if it does not exist or is owned by another user.
+    /// </returns>
+    Task<TodoListResponse?> UpdateAsync(
+        Guid id,
+        UpdateTodoListRequest request,
+        CancellationToken cancellationToken = default);
 }

@@ -20,9 +20,9 @@ namespace TodoListApp.WebApi.Controllers;
     Justification = "MVC discovers public controller classes.")]
 public sealed class TodoListController : ControllerBase
 {
-    private readonly ITodoListDatabaseService service;
-
     private const string GetByIdRouteName = "GetTodoListById";
+
+    private readonly ITodoListDatabaseService service;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TodoListController"/> class.
@@ -121,5 +121,41 @@ public sealed class TodoListController : ControllerBase
             GetByIdRouteName,
             new { id = created.Id },
             created);
+    }
+
+    /// <summary>
+    /// Updates a to-do list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="request">The replacement list properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The updated list or an error response.</returns>
+    [HttpPut("{id:guid}")]
+    [ServiceFilter(typeof(RequestValidationFilter<UpdateTodoListRequest>))]
+    [ProducesResponseType<TodoListResponse>(
+        StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<TodoListResponse>> UpdateAsync(
+        [FromRoute] Guid id,
+        [FromBody] UpdateTodoListRequest request,
+        CancellationToken cancellationToken)
+    {
+        var updated = await this.service.UpdateAsync(
+            id,
+            request,
+            cancellationToken);
+
+        if (updated is null)
+        {
+            return this.NotFound();
+        }
+
+        return this.Ok(updated);
     }
 }

@@ -69,18 +69,11 @@ internal sealed partial class TodoListDatabaseService : ITodoListDatabaseService
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        var userId = this.currentUser.UserId;
-
-        var entity = await this.repository.GetByIdAsync(
+        var entity = await this.GetOwnedEntityAsync(
             id,
             cancellationToken);
 
-        if (entity is null || entity.OwnerUserId != userId)
-        {
-            return null;
-        }
-
-        return MapToResponse(entity);
+        return entity is null ? null : MapToResponse(entity);
     }
 
     public async Task<TodoListResponse> CreateAsync(
@@ -111,11 +104,57 @@ internal sealed partial class TodoListDatabaseService : ITodoListDatabaseService
         return MapToResponse(entity);
     }
 
+    public async Task<TodoListResponse?> UpdateAsync(
+        Guid id,
+        UpdateTodoListRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var entity = await this.GetOwnedEntityAsync(
+            id,
+            cancellationToken);
+
+        if (entity is null)
+        {
+            return null;
+        }
+
+        var title = request.Title.Trim();
+        var description = string.IsNullOrWhiteSpace(request.Description)
+            ? null
+            : request.Description.Trim();
+
+        if (entity.Title == title && entity.Description == description)
+        {
+            return MapToResponse(entity);
+        }
+
+        entity.Title = title;
+        entity.Description = description;
+        entity.UpdatedAtUtc = this.timeProvider.GetUtcNow().UtcDateTime;
+
+        _ = await this.unitOfWork.SaveChangesAsync(cancellationToken);
+
+        LogListUpdated(this.logger, entity.Id, entity.OwnerUserId);
+
+        return MapToResponse(entity);
+    }
+
     [LoggerMessage(
         EventId = 1100,
         Level = LogLevel.Information,
         Message = "Created to-do list {ListId} for user {UserId}.")]
     private static partial void LogListCreated(
+        ILogger logger,
+        Guid listId,
+        string userId);
+
+    [LoggerMessage(
+        EventId = 1101,
+        Level = LogLevel.Information,
+        Message = "Updated to-do list {ListId} for user {UserId}.")]
+    private static partial void LogListUpdated(
         ILogger logger,
         Guid listId,
         string userId);
@@ -135,5 +174,20 @@ internal sealed partial class TodoListDatabaseService : ITodoListDatabaseService
                 ? DateTime.SpecifyKind(updatedAt, DateTimeKind.Utc)
                 : null,
         };
+    }
+
+    private async Task<TodoListEntity?> GetOwnedEntityAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var userId = this.currentUser.UserId;
+
+        var entity = await this.repository.GetByIdAsync(
+            id,
+            cancellationToken);
+
+        return entity is not null && entity.OwnerUserId == userId
+            ? entity
+            : null;
     }
 }
