@@ -62,6 +62,9 @@ _ = builder.Services.AddOptions<JwtOptions>()
 _ = builder.Services.AddSingleton(TimeProvider.System);
 _ = builder.Services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
 
+_ = builder.Services.AddHttpContextAccessor();
+_ = builder.Services.AddTransient<ApiAccessTokenHandler>();
+
 var app = builder.Build();
 
 if (app.Configuration.GetValue<bool>("DemoSeed:Enabled"))
