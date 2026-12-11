@@ -819,6 +819,73 @@ public sealed partial class TodoListController : Controller
             cancellationToken);
     }
 
+    /// <summary>
+/// Changes an assigned task's status from the assigned-task page.
+/// </summary>
+/// <param name="id">The task identifier from the route.</param>
+/// <param name="model">The requested status and current page settings.</param>
+/// <param name="cancellationToken">The request cancellation token.</param>
+/// <returns>A redirect after success or an error response.</returns>
+[HttpPost("Tasks/Assigned/{id:guid}/Status")]
+[ValidateAntiForgeryToken]
+[ActionName("ChangeAssignedTaskStatus")]
+public async Task<IActionResult> ChangeAssignedTaskStatusAsync(
+    [FromRoute] Guid id,
+    [FromForm] ChangeAssignedTaskStatusViewModel model,
+    CancellationToken cancellationToken)
+{
+    ArgumentNullException.ThrowIfNull(model);
+
+    model.Id = id;
+
+    if (!this.ModelState.IsValid
+        || model.NewStatus is not { } newStatus)
+    {
+        return this.BadRequest(this.ModelState);
+    }
+
+    var request = new ChangeTodoTaskStatusRequest
+    {
+        Status = newStatus,
+    };
+
+    return await ExecuteApiFormAsync(
+        async () =>
+        {
+            var updated = await this.taskService
+                .ChangeMyAssignedTaskStatusAsync(
+                    id,
+                    request,
+                    cancellationToken);
+
+            if (updated is null)
+            {
+                return this.NotFound();
+            }
+
+            return this.RedirectToAction(
+                nameof(this.AssignedTasks),
+                new
+                {
+                    status = (int?)model.Filter.Status,
+                    sortBy = (int)model.Filter.SortBy,
+                    pageNumber = model.PageNumber,
+                    pageSize = model.PageSize,
+                });
+        },
+        (exception, statusCode) =>
+        {
+            LogAssignedTaskStatusChangeFailed(
+                this.logger,
+                exception,
+                id,
+                this.HttpContext.TraceIdentifier);
+
+            return this.ShowApiError(statusCode);
+        },
+        cancellationToken);
+}
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
@@ -857,6 +924,16 @@ public sealed partial class TodoListController : Controller
         Exception exception,
         Guid taskId,
         Guid listId,
+        string traceId);
+
+    [LoggerMessage(
+        EventId = 2004,
+        Level = LogLevel.Warning,
+        Message = "Could not change status of assigned task {TaskId}. TraceId: {TraceId}")]
+    private static partial void LogAssignedTaskStatusChangeFailed(
+        ILogger logger,
+        Exception exception,
+        Guid taskId,
         string traceId);
 
     private static async Task<IActionResult> ExecuteApiFormAsync(
