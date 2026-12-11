@@ -1,0 +1,102 @@
+﻿@using System.Globalization
+@using TodoListApp.Contracts.Common
+@using TodoListApp.Contracts.TodoLists
+@model PagedResponse<TodoListResponse>
+
+@{
+    ViewData["Title"] = "My lists";
+
+    var totalPages = (int)Math.Ceiling(
+        Model.TotalCount / (double)Model.PageSize);
+}
+
+<h1>@ViewData["Title"]</h1>
+
+@if (Model.TotalCount == 0)
+{
+    <p>You haven't created any to-do lists yet.</p>
+}
+else if (Model.Items.Count == 0)
+{
+    <p>There are no lists on this page.</p>
+
+    <a asp-controller="TodoList"
+       asp-action="Index"
+       asp-route-pageNumber="1"
+       asp-route-pageSize="@Model.PageSize">
+        Return to the first page
+    </a>
+}
+else
+{
+    <p>Total lists: @Model.TotalCount</p>
+
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Created (UTC)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var list in Model.Items)
+                {
+                    <tr>
+                        <td>@list.Title</td>
+                        <td>
+                            @(string.IsNullOrWhiteSpace(list.Description)
+                                ? "No description"
+                                : list.Description)
+                        </td>
+                        <td>
+                            @list.CreatedAtUtc.ToString(
+                                "yyyy-MM-dd HH:mm",
+                                CultureInfo.InvariantCulture)
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <nav aria-label="To-do list pages">
+            <ul class="pagination">
+                @if (Model.PageNumber > 1)
+                {
+                    <li class="page-item">
+                        <a class="page-link"
+                           asp-controller="TodoList"
+                           asp-action="Index"
+                           asp-route-pageNumber="@(Model.PageNumber - 1)"
+                           asp-route-pageSize="@Model.PageSize">
+                            Previous
+                        </a>
+                    </li>
+                }
+
+                <li class="page-item disabled">
+                    <span class="page-link" aria-current="page">
+                        Page @Model.PageNumber of @totalPages
+                    </span>
+                </li>
+
+                @if (Model.PageNumber < totalPages)
+                {
+                    <li class="page-item">
+                        <a class="page-link"
+                           asp-controller="TodoList"
+                           asp-action="Index"
+                           asp-route-pageNumber="@(Model.PageNumber + 1)"
+                           asp-route-pageSize="@Model.PageSize">
+                            Next
+                        </a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}
