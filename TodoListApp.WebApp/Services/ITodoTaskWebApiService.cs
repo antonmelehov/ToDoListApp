@@ -70,4 +70,20 @@ public interface ITodoTaskWebApiService
         Guid todoListId,
         Guid id,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates a task in a list owned by the current user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="request">The replacement task properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>
+    /// The updated task, or null when the list or task is unavailable.
+    /// </returns>
+    Task<TodoTaskResponse?> UpdateAsync(
+        Guid todoListId,
+        Guid id,
+        UpdateTodoTaskRequest request,
+        CancellationToken cancellationToken = default);
 }
