@@ -406,6 +406,37 @@ public sealed partial class TodoListController : Controller
             cancellationToken);
     }
 
+    /// <summary>
+    /// Displays a task from a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The task details page or an error response.</returns>
+    [HttpGet("TodoList/{todoListId:guid}/Tasks/{id:guid}")]
+    public async Task<IActionResult> TaskDetails(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        return await this.ExecuteApiReadAsync(
+            async () =>
+            {
+                var task = await this.taskService.GetMyListTaskByIdAsync(
+                    todoListId,
+                    id,
+                    cancellationToken);
+
+                if (task is null)
+                {
+                    return this.NotFound();
+                }
+
+                return this.View(task);
+            },
+            cancellationToken);
+    }
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
