@@ -1,0 +1,36 @@
+﻿@using TodoListApp.Contracts.TodoTasks
+@model TodoTaskResponse
+
+@{
+    ViewData["Title"] = "Delete task";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<p>
+    Are you sure you want to delete
+    <strong>@Model.Title</strong>?
+</p>
+
+<p class="text-danger">
+    This permanently deletes the task and its comments.
+</p>
+
+<form asp-controller="TodoList"
+      asp-action="DeleteTask"
+      asp-route-todoListId="@Model.TodoListId"
+      asp-route-id="@Model.Id"
+      method="post">
+
+    <button type="submit" class="btn btn-danger">
+        Delete permanently
+    </button>
+
+    <a asp-controller="TodoList"
+       asp-action="TaskDetails"
+       asp-route-todoListId="@Model.TodoListId"
+       asp-route-id="@Model.Id"
+       class="btn btn-outline-secondary">
+        Cancel
+    </a>
+</form>

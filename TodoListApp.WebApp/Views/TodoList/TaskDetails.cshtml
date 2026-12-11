@@ -57,6 +57,14 @@
 
 <p>
     <a asp-controller="TodoList"
+       asp-action="DeleteTask"
+       asp-route-todoListId="@Model.TodoListId"
+       asp-route-id="@Model.Id"
+       class="btn btn-outline-danger">
+        Delete task
+    </a>
+
+    <a asp-controller="TodoList"
        asp-action="Tasks"
        asp-route-id="@Model.TodoListId"
        class="btn btn-outline-secondary">
