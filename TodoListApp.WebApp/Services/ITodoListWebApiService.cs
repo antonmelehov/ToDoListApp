@@ -34,4 +34,26 @@ public interface ITodoListWebApiService
     Task<TodoListResponse> CreateAsync(
         CreateTodoListRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The list, or null if it is unavailable to the user.</returns>
+    Task<TodoListResponse?> GetMyListByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="request">The replacement list properties.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The updated list, or null if it is unavailable to the user.</returns>
+    Task<TodoListResponse?> UpdateAsync(
+        Guid id,
+        UpdateTodoListRequest request,
+        CancellationToken cancellationToken = default);
 }
