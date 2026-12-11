@@ -11,29 +11,19 @@ internal sealed class TodoListRepository
     {
     }
 
-    public async Task<IReadOnlyList<TodoListEntity>> GetPageByOwnerAsync(
+    public Task<IReadOnlyList<TodoListEntity>> GetPageByOwnerAsync(
         string userId,
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
-
-        var query = this.GetOwnedLists(userId);
-        var offset = ((long)pageNumber - 1) * pageSize;
-
-        if (offset > int.MaxValue)
-        {
-            return [];
-        }
-
-        return await query
+        return this.GetOwnedLists(userId)
             .OrderByDescending(list => list.CreatedAtUtc)
             .ThenBy(list => list.Id)
-            .Skip((int)offset)
-            .Take(pageSize)
-            .ToListAsync(cancellationToken);
+            .ToPageAsync(
+                pageNumber,
+                pageSize,
+                cancellationToken);
     }
 
     public Task<int> CountByOwnerAsync(
