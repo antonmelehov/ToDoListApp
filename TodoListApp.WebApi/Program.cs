@@ -52,6 +52,10 @@ _ = builder.Services.AddScoped<
     IValidator<UpdateTodoTaskRequest>,
     UpdateTodoTaskRequestValidator>();
 
+_ = builder.Services.AddScoped<
+    IValidator<AssignedTasksQuery>,
+    AssignedTasksQueryValidator>();
+
 _ = builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
