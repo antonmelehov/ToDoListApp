@@ -56,8 +56,11 @@ _ = builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 _ = builder.Services.AddScoped<
     ITodoListDatabaseService,
     TodoListDatabaseService>();
+_ = builder.Services.AddScoped<
+    ITodoTaskDatabaseService,
+    TodoTaskDatabaseService>();
 
-_ = builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+_ = builder.Services.AddSingleton(TimeProvider.System);
 
 _ = builder.Services.AddScoped(typeof(RequestValidationFilter<>));
 
