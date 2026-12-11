@@ -100,4 +100,18 @@ public interface ITodoTaskWebApiService
         int pageNumber,
         int pageSize,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the status of a task assigned to the current user.
+    /// </summary>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="request">The replacement status.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>
+    /// The updated task, or null when the task is unavailable to the assignee.
+    /// </returns>
+    Task<TodoTaskResponse?> ChangeMyAssignedTaskStatusAsync(
+        Guid id,
+        ChangeTodoTaskStatusRequest request,
+        CancellationToken cancellationToken = default);
 }

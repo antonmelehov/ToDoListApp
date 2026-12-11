@@ -181,4 +181,30 @@ internal sealed class TodoTaskWebApiService : ITodoTaskWebApiService
                 response,
                 cancellationToken);
     }
+
+    public async Task<TodoTaskResponse?> ChangeMyAssignedTaskStatusAsync(
+        Guid id,
+        ChangeTodoTaskStatusRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var requestUri = new Uri(
+            $"api/tasks/assigned/{id:D}/status",
+            UriKind.Relative);
+
+        using var response = await this.httpClient.PatchAsJsonAsync(
+            requestUri,
+            request,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        return await ApiResponseReader.ReadRequiredJsonAsync<TodoTaskResponse>(
+            response,
+            cancellationToken);
+    }
 }
