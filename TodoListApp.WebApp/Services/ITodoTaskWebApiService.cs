@@ -56,4 +56,18 @@ public interface ITodoTaskWebApiService
         Guid todoListId,
         CreateTodoTaskRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes a task from a list owned by the current user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>
+    /// True when deleted; otherwise, false when the list or task is unavailable.
+    /// </returns>
+    Task<bool> DeleteAsync(
+        Guid todoListId,
+        Guid id,
+        CancellationToken cancellationToken = default);
 }
