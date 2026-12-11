@@ -118,4 +118,26 @@ internal sealed class TodoListWebApiService : ITodoListWebApiService
                ?? throw new InvalidOperationException(
                    "The API returned a null response after updating a to-do list.");
     }
+
+    public async Task<bool> DeleteAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var requestUri = new Uri(
+            $"api/todolists/{id:D}",
+            UriKind.Relative);
+
+        using var response = await this.httpClient.DeleteAsync(
+            requestUri,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+
+        _ = response.EnsureSuccessStatusCode();
+
+        return true;
+    }
 }

@@ -56,4 +56,16 @@ public interface ITodoListWebApiService
         Guid id,
         UpdateTodoListRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">The list identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// True if deleted; false if the list is unavailable to the user.
+    /// </returns>
+    Task<bool> DeleteAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }
