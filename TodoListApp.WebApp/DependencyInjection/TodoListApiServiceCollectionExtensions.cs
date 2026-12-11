@@ -29,7 +29,7 @@ internal static class TodoListApiServiceCollectionExtensions
         _ = services.AddTransient<ApiAccessTokenHandler>();
 
         _ = services
-            .AddHttpClient<ITodoListWebApiService, TodoListWebApiService>(client =>
+            .AddHttpClient("TodoListApi", client =>
             {
                 client.BaseAddress = baseAddress;
 
@@ -41,7 +41,9 @@ internal static class TodoListApiServiceCollectionExtensions
                 UseCookies = false,
                 AllowAutoRedirect = false,
             })
-            .AddHttpMessageHandler<ApiAccessTokenHandler>();
+            .AddHttpMessageHandler<ApiAccessTokenHandler>()
+            .AddTypedClient<ITodoListWebApiService, TodoListWebApiService>()
+            .AddTypedClient<ITodoTaskWebApiService, TodoTaskWebApiService>();
 
         return services;
     }

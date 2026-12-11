@@ -1,0 +1,50 @@
+﻿using System.Globalization;
+using System.Net;
+using TodoListApp.Contracts.Common;
+using TodoListApp.Contracts.TodoTasks;
+using TodoListApp.WebApp.Infrastructure.Http;
+
+namespace TodoListApp.WebApp.Services;
+
+internal sealed class TodoTaskWebApiService : ITodoTaskWebApiService
+{
+    private readonly HttpClient httpClient;
+
+    public TodoTaskWebApiService(HttpClient httpClient)
+    {
+        ArgumentNullException.ThrowIfNull(httpClient);
+
+        this.httpClient = httpClient;
+    }
+
+    public async Task<PagedResponse<TodoTaskResponse>?> GetMyListTasksAsync(
+        Guid todoListId,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+
+        var requestUri = new Uri(
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"api/todolists/{todoListId:D}/tasks?pageNumber={pageNumber}&pageSize={pageSize}"),
+            UriKind.Relative);
+
+        using var response = await this.httpClient.GetAsync(
+            requestUri,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        return await ApiResponseReader
+            .ReadRequiredJsonAsync<PagedResponse<TodoTaskResponse>>(
+                response,
+                cancellationToken);
+    }
+}
