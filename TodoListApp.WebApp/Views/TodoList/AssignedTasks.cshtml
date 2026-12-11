@@ -70,6 +70,15 @@ else
             <tbody>
                 @foreach (var task in Model.Tasks.Items)
                 {
+                    var statusForm = new ChangeAssignedTaskStatusViewModel
+                    {
+                        Id = task.Id,
+                        NewStatus = task.Status,
+                        Filter = Model.Filter,
+                        PageNumber = Model.Tasks.PageNumber,
+                        PageSize = Model.Tasks.PageSize,
+                    };
+
                     <tr>
                         <td>
                             <a asp-controller="TodoList"
@@ -88,7 +97,8 @@ else
                             <partial name="_TodoTaskDueDate" model="task" />
                         </td>
                         <td>
-                            <partial name="_TodoTaskStatus" model="task.Status" />
+                            <partial name="_ChangeAssignedTaskStatus"
+                                     model="statusForm" />
                         </td>
                     </tr>
                 }
@@ -97,4 +107,9 @@ else
     </div>
 
     <partial name="_Pagination" model="pagination" />
+}
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
 }

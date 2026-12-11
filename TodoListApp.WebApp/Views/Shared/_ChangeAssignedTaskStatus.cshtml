@@ -1,0 +1,45 @@
+﻿@using TodoListApp.Contracts.TodoTasks
+@using TodoListApp.WebApp.Models.TodoTasks
+@model ChangeAssignedTaskStatusViewModel
+
+@{
+    var statusInputId = $"task-status-{Model.Id:D}";
+}
+
+<form asp-controller="TodoList"
+      asp-action="ChangeAssignedTaskStatus"
+      asp-route-id="@Model.Id"
+      method="post"
+      class="d-flex gap-2 align-items-center">
+
+    <input type="hidden"
+           name="Filter.Status"
+           value="@((int?)Model.Filter.Status)" />
+
+    <input type="hidden"
+           name="Filter.SortBy"
+           value="@((int)Model.Filter.SortBy)" />
+
+    <input type="hidden"
+           name="PageNumber"
+           value="@Model.PageNumber" />
+
+    <input type="hidden"
+           name="PageSize"
+           value="@Model.PageSize" />
+
+    <label for="@statusInputId" class="visually-hidden">
+        Status
+    </label>
+
+    <select asp-for="NewStatus"
+            asp-items="Html.GetEnumSelectList<TodoTaskStatus>()"
+            id="@statusInputId"
+            class="form-select form-select-sm">
+    </select>
+
+    <button type="submit"
+            class="btn btn-sm btn-outline-primary text-nowrap">
+        Save status
+    </button>
+</form>
