@@ -637,6 +637,130 @@ public sealed partial class TodoListController : Controller
             cancellationToken);
     }
 
+    /// <summary>
+    /// Displays the edit form for a task in an owned list.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The populated form or an error response.</returns>
+    [HttpGet("TodoList/{todoListId:guid}/Tasks/{id:guid}/Edit")]
+    public async Task<IActionResult> EditTask(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        return await this.ExecuteApiReadAsync(
+            async () =>
+            {
+                var task = await this.taskService.GetMyListTaskByIdAsync(
+                    todoListId,
+                    id,
+                    cancellationToken);
+
+                if (task is null)
+                {
+                    return this.NotFound();
+                }
+
+                var model = new EditTodoTaskViewModel
+                {
+                    Id = task.Id,
+                    TodoListId = task.TodoListId,
+                    Title = task.Title,
+                    Description = task.Description,
+                    DueDate = task.DueDate,
+                    Status = task.Status,
+                };
+
+                return this.View(model);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Saves changes to a task in an owned list.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier from the route.</param>
+    /// <param name="id">The task identifier from the route.</param>
+    /// <param name="model">The submitted task properties.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>A redirect after success, the form, or an error response.</returns>
+    [HttpPost("TodoList/{todoListId:guid}/Tasks/{id:guid}/Edit")]
+    [ValidateAntiForgeryToken]
+    [ActionName("EditTask")]
+    public async Task<IActionResult> EditTaskAsync(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        [FromForm] EditTodoTaskViewModel model,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        model.Id = id;
+        model.TodoListId = todoListId;
+
+        if (!this.ModelState.IsValid
+            || model.DueDate is not { } dueDate
+            || model.Status is not { } status)
+        {
+            return this.View(nameof(this.EditTask), model);
+        }
+
+        var request = new UpdateTodoTaskRequest
+        {
+            Title = model.Title,
+            Description = model.Description,
+            DueDate = dueDate,
+            Status = status,
+        };
+
+        return await ExecuteApiFormAsync(
+            async () =>
+            {
+                var updated = await this.taskService.UpdateAsync(
+                    todoListId,
+                    id,
+                    request,
+                    cancellationToken);
+
+                if (updated is null)
+                {
+                    return this.NotFound();
+                }
+
+                return this.RedirectToAction(
+                    nameof(this.TaskDetails),
+                    new
+                    {
+                        todoListId = updated.TodoListId,
+                        id = updated.Id,
+                    });
+            },
+            (exception, statusCode) =>
+            {
+                var message = statusCode switch
+                {
+                    StatusCodes.Status400BadRequest =>
+                        "The changes could not be saved. Check the task properties.",
+
+                    StatusCodes.Status504GatewayTimeout =>
+                        "The request timed out. Reload the task to check whether your changes were saved.",
+
+                    _ =>
+                        "We couldn't confirm that your changes were saved. Reload the task before trying again.",
+                };
+
+                return this.FormFailureView(
+                    nameof(this.EditTask),
+                    model,
+                    exception,
+                    statusCode,
+                    message);
+            },
+            cancellationToken);
+    }
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
@@ -768,6 +892,9 @@ public sealed partial class TodoListController : Controller
 
                 nameof(CreateTodoTaskViewModel.DueDate)
                     => nameof(CreateTodoTaskViewModel.DueDate),
+
+                nameof(EditTodoTaskViewModel.Status)
+                    => nameof(EditTodoTaskViewModel.Status),
 
                 _ => string.Empty,
             };
