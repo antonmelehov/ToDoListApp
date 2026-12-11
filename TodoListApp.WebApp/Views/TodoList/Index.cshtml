@@ -12,6 +12,14 @@
 
 <h1>@ViewData["Title"]</h1>
 
+<p>
+    <a asp-controller="TodoList"
+       asp-action="Create"
+       class="btn btn-primary">
+        Create a list
+    </a>
+</p>
+
 @if (Model.TotalCount == 0)
 {
     <p>You haven't created any to-do lists yet.</p>

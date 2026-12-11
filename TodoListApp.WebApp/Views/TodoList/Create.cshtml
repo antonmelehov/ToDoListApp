@@ -1,0 +1,50 @@
+﻿@model TodoListApp.WebApp.Models.TodoLists.CreateTodoListViewModel
+
+@{
+    ViewData["Title"] = "Create a to-do list";
+}
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <h1>@ViewData["Title"]</h1>
+
+        <form asp-controller="TodoList" asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger"
+                 role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title"
+                       class="form-control"
+                       maxlength="200" />
+                <span asp-validation-for="Title"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description"
+                          class="form-control"
+                          rows="4"
+                          maxlength="2000"></textarea>
+                <span asp-validation-for="Description"
+                      class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Create
+            </button>
+
+            <a asp-controller="TodoList"
+               asp-action="Index"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
