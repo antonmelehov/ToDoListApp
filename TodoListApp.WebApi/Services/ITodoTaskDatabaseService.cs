@@ -116,4 +116,18 @@ public interface ITodoTaskDatabaseService
         Guid id,
         ChangeTodoTaskStatusRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reassigns a task in a list owned by the current user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="request">The new assignee's email address.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The outcome of the reassignment.</returns>
+    Task<ReassignTodoTaskResult> ReassignAsync(
+        Guid todoListId,
+        Guid id,
+        ReassignTodoTaskRequest request,
+        CancellationToken cancellationToken = default);
 }

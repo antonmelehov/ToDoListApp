@@ -16,6 +16,7 @@ internal sealed partial class TodoTaskDatabaseService
     private readonly IUnitOfWork unitOfWork;
     private readonly TimeProvider timeProvider;
     private readonly ILogger<TodoTaskDatabaseService> logger;
+    private readonly IUserAccountLookup userAccountLookup;
 
     public TodoTaskDatabaseService(
         ITodoTaskRepository taskRepository,
@@ -23,7 +24,8 @@ internal sealed partial class TodoTaskDatabaseService
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider,
-        ILogger<TodoTaskDatabaseService> logger)
+        ILogger<TodoTaskDatabaseService> logger,
+        IUserAccountLookup userAccountLookup)
     {
         ArgumentNullException.ThrowIfNull(taskRepository);
         ArgumentNullException.ThrowIfNull(listRepository);
@@ -31,6 +33,7 @@ internal sealed partial class TodoTaskDatabaseService
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(userAccountLookup);
 
         this.taskRepository = taskRepository;
         this.listRepository = listRepository;
@@ -38,6 +41,7 @@ internal sealed partial class TodoTaskDatabaseService
         this.unitOfWork = unitOfWork;
         this.timeProvider = timeProvider;
         this.logger = logger;
+        this.userAccountLookup = userAccountLookup;
     }
 
     public async Task<PagedResponse<TodoTaskResponse>?> GetMyListTasksAsync(
@@ -287,6 +291,53 @@ internal sealed partial class TodoTaskDatabaseService
         return MapToResponse(entity);
     }
 
+    public async Task<ReassignTodoTaskResult> ReassignAsync(
+        Guid todoListId,
+        Guid id,
+        ReassignTodoTaskRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var entity = await this.GetOwnedTaskEntityAsync(
+            todoListId,
+            id,
+            cancellationToken);
+
+        if (entity is null)
+        {
+            return ReassignTodoTaskResult.TaskNotFound;
+        }
+
+        var assigneeUserId = await this.userAccountLookup.FindUniqueUserIdByEmailAsync(
+            request.AssigneeEmail,
+            cancellationToken);
+
+        if (assigneeUserId is null)
+        {
+            return ReassignTodoTaskResult.AssigneeNotIdentified;
+        }
+
+        if (entity.AssigneeUserId == assigneeUserId)
+        {
+            return ReassignTodoTaskResult.Success;
+        }
+
+        entity.AssigneeUserId = assigneeUserId;
+        entity.UpdatedAtUtc = this.timeProvider.GetUtcNow().UtcDateTime;
+
+        _ = await this.unitOfWork.SaveChangesAsync(cancellationToken);
+
+        LogTaskReassigned(
+            this.logger,
+            id,
+            todoListId,
+            this.currentUser.UserId,
+            assigneeUserId);
+
+        return ReassignTodoTaskResult.Success;
+    }
+
     private static TodoTaskResponse MapToResponse(TodoTaskEntity entity)
     {
         return new TodoTaskResponse
@@ -348,6 +399,17 @@ internal sealed partial class TodoTaskDatabaseService
         string userId,
         TodoTaskStatus previousStatus,
         TodoTaskStatus newStatus);
+
+    [LoggerMessage(
+        EventId = 1204,
+        Level = LogLevel.Information,
+        Message = "Reassigned task {TaskId} in list {ListId} by user {UserId} to user {AssigneeUserId}.")]
+    private static partial void LogTaskReassigned(
+        ILogger logger,
+        Guid taskId,
+        Guid listId,
+        string userId,
+        string assigneeUserId);
 
     private async Task<bool> IsListOwnedAsync(
         Guid todoListId,
