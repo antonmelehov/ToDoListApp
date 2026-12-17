@@ -290,4 +290,55 @@ public sealed class TodoTaskController : ControllerBase
 
         return this.Ok(updated);
     }
+
+    /// <summary>
+    /// Reassigns a task in a list owned by the authenticated user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="request">The new assignee's email address.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>No content after reassignment, or an error response.</returns>
+    [HttpPatch("{id:guid}/assignee")]
+    [ServiceFilter(typeof(RequestValidationFilter<ReassignTodoTaskRequest>))]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ReassignAsync(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        [FromBody] ReassignTodoTaskRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await this.service.ReassignAsync(
+            todoListId,
+            id,
+            request,
+            cancellationToken);
+
+        switch (result)
+        {
+            case ReassignTodoTaskResult.Success:
+                return this.NoContent();
+
+            case ReassignTodoTaskResult.TaskNotFound:
+                return this.NotFound();
+
+            case ReassignTodoTaskResult.AssigneeNotIdentified:
+                this.ModelState.AddModelError(
+                    nameof(ReassignTodoTaskRequest.AssigneeEmail),
+                    "Enter the email address of an existing account that can be uniquely identified.");
+
+                return this.ValidationProblem(this.ModelState);
+
+            default:
+                throw new InvalidOperationException(
+                    $"Unexpected reassignment result: {result}.");
+        }
+    }
 }
