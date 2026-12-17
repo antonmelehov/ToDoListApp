@@ -114,4 +114,20 @@ public interface ITodoTaskWebApiService
         Guid id,
         ChangeTodoTaskStatusRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reassigns a task in a list owned by the current user.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="request">The new assignee's email address.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>
+    /// True when the reassignment succeeds, or false when the task is unavailable.
+    /// </returns>
+    Task<bool> ReassignAsync(
+        Guid todoListId,
+        Guid id,
+        ReassignTodoTaskRequest request,
+        CancellationToken cancellationToken = default);
 }
