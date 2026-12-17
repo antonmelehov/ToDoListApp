@@ -79,6 +79,14 @@
            class="btn btn-outline-secondary">
             Back to list tasks
         </a>
+
+        <a asp-controller="TodoList"
+           asp-action="ReassignTask"
+           asp-route-todoListId="@task.TodoListId"
+           asp-route-id="@task.Id"
+           class="btn btn-outline-primary">
+            Reassign task
+        </a>
     }
     else
     {
