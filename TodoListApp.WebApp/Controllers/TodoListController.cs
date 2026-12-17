@@ -886,6 +886,124 @@ public sealed partial class TodoListController : Controller
             cancellationToken);
     }
 
+    /// <summary>
+    /// Displays the reassignment form for a task in an owned list.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier.</param>
+    /// <param name="id">The task identifier.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>The reassignment form or an error response.</returns>
+    [HttpGet("TodoList/{todoListId:guid}/Tasks/{id:guid}/Reassign")]
+    public async Task<IActionResult> ReassignTask(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken)
+    {
+        return await this.ExecuteApiReadAsync(
+            async () =>
+            {
+                var list = await this.service.GetMyListByIdAsync(
+                    todoListId,
+                    cancellationToken);
+
+                if (list is null)
+                {
+                    return this.NotFound();
+                }
+
+                var task = await this.taskService.GetMyListTaskByIdAsync(
+                    todoListId,
+                    id,
+                    cancellationToken);
+
+                if (task is null)
+                {
+                    return this.NotFound();
+                }
+
+                return this.View(new ReassignTodoTaskViewModel
+                {
+                    Id = task.Id,
+                    TodoListId = task.TodoListId,
+                });
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Reassigns a task using the submitted email address.
+    /// </summary>
+    /// <param name="todoListId">The containing list identifier from the route.</param>
+    /// <param name="id">The task identifier from the route.</param>
+    /// <param name="model">The submitted reassignment form.</param>
+    /// <param name="cancellationToken">The request cancellation token.</param>
+    /// <returns>A redirect after success, the form, or an error response.</returns>
+    [HttpPost("TodoList/{todoListId:guid}/Tasks/{id:guid}/Reassign")]
+    [ValidateAntiForgeryToken]
+    [ActionName("ReassignTask")]
+    public async Task<IActionResult> ReassignTaskAsync(
+        [FromRoute] Guid todoListId,
+        [FromRoute] Guid id,
+        [FromForm] ReassignTodoTaskViewModel model,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        model.Id = id;
+        model.TodoListId = todoListId;
+
+        if (!this.ModelState.IsValid)
+        {
+            return this.View(nameof(this.ReassignTask), model);
+        }
+
+        var request = new ReassignTodoTaskRequest
+        {
+            AssigneeEmail = model.AssigneeEmail,
+        };
+
+        return await ExecuteApiFormAsync(
+            async () =>
+            {
+                var reassigned = await this.taskService.ReassignAsync(
+                    todoListId,
+                    id,
+                    request,
+                    cancellationToken);
+
+                if (!reassigned)
+                {
+                    return this.NotFound();
+                }
+
+                return this.RedirectToAction(
+                    nameof(this.TaskDetails),
+                    new { todoListId, id });
+            },
+            (exception, statusCode) =>
+            {
+                var message = statusCode switch
+                {
+                    StatusCodes.Status400BadRequest =>
+                        "Check the new assignee's email address.",
+
+                    StatusCodes.Status504GatewayTimeout =>
+                        "The request timed out. Check the task's assignee before trying again.",
+
+                    _ =>
+                        "We couldn't confirm the reassignment. Check the task's assignee before trying again.",
+                };
+
+                return this.FormFailureView(
+                    nameof(this.ReassignTask),
+                    model,
+                    exception,
+                    statusCode,
+                    message);
+            },
+            cancellationToken);
+    }
+
     [LoggerMessage(
         EventId = 2000,
         Level = LogLevel.Warning,
@@ -1030,6 +1148,9 @@ public sealed partial class TodoListController : Controller
 
                 nameof(EditTodoTaskViewModel.Status)
                     => nameof(EditTodoTaskViewModel.Status),
+
+                nameof(ReassignTodoTaskRequest.AssigneeEmail)
+                    => nameof(ReassignTodoTaskViewModel.AssigneeEmail),
 
                 _ => string.Empty,
             };
