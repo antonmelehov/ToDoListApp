@@ -25,10 +25,17 @@ var connectionString = builder.Configuration.GetConnectionString("TodoListDb")
                        ?? throw new InvalidOperationException(
                            "Connection string 'TodoListDb' is missing.");
 
+var usersConnectionString = builder.Configuration.GetConnectionString("UsersDb")
+                            ?? throw new InvalidOperationException(
+                                "Connection string 'UsersDb' is missing.");
+
 _ = builder.Services.AddDbContext<TodoListDbContext>(options => options.UseSqlServer(connectionString));
+_ = builder.Services.AddDbContext<UsersLookupDbContext>(options => options.UseSqlServer(usersConnectionString));
 _ = builder.Services.AddScoped<ITodoListRepository, TodoListRepository>();
 _ = builder.Services.AddScoped<ITodoTaskRepository, TodoTaskRepository>();
 _ = builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+_ = builder.Services.AddScoped<IUserAccountLookup>(services =>
+    services.GetRequiredService<UsersLookupDbContext>());
 
 _ = builder.Services.AddApiAuthentication();
 
@@ -59,6 +66,10 @@ _ = builder.Services.AddScoped<
 _ = builder.Services.AddScoped<
     IValidator<ChangeTodoTaskStatusRequest>,
     ChangeTodoTaskStatusRequestValidator>();
+
+_ = builder.Services.AddScoped<
+    IValidator<ReassignTodoTaskRequest>,
+    ReassignTodoTaskRequestValidator>();
 
 _ = builder.Services.AddProblemDetails(options =>
 {
